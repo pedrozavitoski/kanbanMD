@@ -1,12 +1,13 @@
-"""User settings stored in %APPDATA%\\md-kanban\\config.json."""
+"""User settings stored in %APPDATA%\\kanbanMD\\config.json."""
 from __future__ import annotations
 
 import json
 import os
 from pathlib import Path
 
-DIR = Path(os.environ.get("APPDATA", Path.home())) / "md-kanban"
+DIR = Path(os.environ.get("APPDATA", Path.home())) / "kanbanMD"
 PATH = DIR / "config.json"
+LEGACY_PATH = DIR.with_name("md-kanban") / "config.json"  # settings from before the rename
 
 DEFAULTS = {
     "file": None,
@@ -28,7 +29,8 @@ DEFAULTS = {
 def load() -> dict:
     cfg = json.loads(json.dumps(DEFAULTS))
     try:
-        data = json.loads(PATH.read_text(encoding="utf-8"))
+        src = PATH if PATH.exists() or not LEGACY_PATH.exists() else LEGACY_PATH
+        data = json.loads(src.read_text(encoding="utf-8"))
         for k, v in data.items():
             if k == "bounds" and isinstance(v, dict):
                 for mode in ("full", "mini"):

@@ -1,4 +1,4 @@
-# md-kanban
+# kanbanMD
 
 Quadro Kanban para Windows em cima de um arquivo Markdown. O `.md` é a fonte de verdade: o que você muda no app vai para o arquivo, e o que muda no arquivo (Obsidian, VS Code, Bloco de notas) aparece no app.
 
@@ -18,7 +18,7 @@ Primeira vez: `python -m venv .venv` e `.venv\Scripts\pip install -r requirement
 .\build.ps1
 ```
 
-Sai em `dist\md-kanban\md-kanban.exe`. Copie a pasta para onde quiser (ex.: `%LOCALAPPDATA%\Programs\md-kanban`) antes de ligar "Iniciar com o Windows", porque o registro guarda o caminho do exe.
+Sai em `dist\kanbanMD\kanbanMD.exe`. Copie a pasta para onde quiser (ex.: `%LOCALAPPDATA%\Programs\kanbanMD`) antes de ligar "Iniciar com o Windows", porque o registro guarda o caminho do exe.
 
 ## Formato do arquivo
 
@@ -28,7 +28,7 @@ Compatível com o plugin Kanban do Obsidian:
 ---
 
 kanban-plugin: board
-md-kanban-lanes: [trabalho, pessoal]
+kanbanmd-lanes: [trabalho, pessoal]
 
 ---
 
@@ -46,8 +46,8 @@ md-kanban-lanes: [trabalho, pessoal]
 ```
 
 - `## Nome` é coluna; `- [ ]` é card; linhas indentadas com tab são a nota e a checklist do card.
-- `#tag` no título vira chip colorido e filtro. Cores opcionais: `md-kanban-tag-colors: {trabalho: "#3b82f6"}`.
-- Raias (swimlanes): `md-kanban-lanes` lista as tags que viram raias; mover um card de raia troca a tag.
+- `#tag` no título vira chip colorido e filtro. Cores opcionais: `kanbanmd-tag-colors: {trabalho: "#3b82f6"}`.
+- Raias (swimlanes): `kanbanmd-lanes` lista as tags que viram raias; mover um card de raia troca a tag.
 - `**Complete**` marca a coluna de concluídos: marcar um card leva ele para lá.
 
 ## Atalhos
@@ -65,4 +65,4 @@ md-kanban-lanes: [trabalho, pessoal]
 
 - `pytest` testa o parser (round-trip, validação, correção).
 - `python devserver.py` serve a UI em `http://localhost:8765/?dev=1` com a API Python real por HTTP, para depurar no navegador. Usa uma pasta de config temporária.
-- Configurações do app: `%APPDATA%\md-kanban\config.json`.
+- Configurações do app: `%APPDATA%\kanbanMD\config.json`.

@@ -45,5 +45,5 @@ class Handler(SimpleHTTPRequestHandler):
 
 if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
-    print(f"md-kanban dev: http://localhost:{port}/?dev=1  (config em {os.environ['APPDATA']})", flush=True)
+    print(f"kanbanMD dev: http://localhost:{port}/?dev=1  (config em {os.environ['APPDATA']})", flush=True)
     ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()

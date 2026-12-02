@@ -201,7 +201,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme
 let lastChrome = '';
 function styleWindow(theme) {
   const name = S.board && S.file ? S.file.split(/[\\/]/).pop() : '';
-  const title = name ? `${name} — md-kanban` : 'md-kanban';
+  const title = name ? `${name} — kanbanMD` : 'kanbanMD';
   const key = `${theme}|${title}`;
   if (key === lastChrome || !booted) return;
   lastChrome = key;
@@ -217,7 +217,7 @@ function renderChrome() {
   $('#board-tools').hidden = !hasBoard;
   $('#skip-board').hidden = !hasBoard;
   const name = S.board ? (S.file || '').split(/[\\/]/).pop() : '';
-  $('#file-name').textContent = name || 'md-kanban';
+  $('#file-name').textContent = name || 'kanbanMD';
   $('#file-name').title = S.file || '';
   $('#board-h').textContent = name ? `Quadro ${name}` : 'Quadro';
   $('#btn-pin').setAttribute('aria-pressed', String(!!S.cfg.on_top));
@@ -1040,7 +1040,7 @@ function openMenu() {
       <label class="m-row"><input type="checkbox" id="m-autostart" data-m="autostart" ${S.autostart ? 'checked' : ''}>Iniciar com o Windows</label>
       <label class="m-row"><input type="checkbox" id="m-shortcuts" data-m="shortcuts" ${S.cfg.show_shortcuts !== false ? 'checked' : ''}>Mostrar barra de atalhos</label>
     </fieldset>
-    <div class="m-sec"><button type="button" class="m-item" id="m-quit" data-m="quit">${icon('power')}Sair do md-kanban</button></div>`;
+    <div class="m-sec"><button type="button" class="m-item" id="m-quit" data-m="quit">${icon('power')}Sair do kanbanMD</button></div>`;
   m.hidden = false;
   $('#btn-menu').setAttribute('aria-expanded', 'true');
   (keep && document.getElementById(keep) || m.querySelector('button, input'))?.focus();

@@ -8,8 +8,8 @@ from kanban import parser  # noqa: E402
 CANONICAL = """---
 
 kanban-plugin: board
-md-kanban-lanes: [trabalho, pessoal]
-md-kanban-tag-colors: {trabalho: "#3b82f6"}
+kanbanmd-lanes: [trabalho, pessoal]
+kanbanmd-tag-colors: {trabalho: "#3b82f6"}
 
 ---
 
@@ -73,7 +73,7 @@ def test_changing_lanes_rewrites_frontmatter_only():
     b = parser.parse(CANONICAL)
     b["lanes"] = ["estudo"]
     out = parser.serialize(b)
-    assert "md-kanban-lanes: [estudo]" in out
+    assert "kanbanmd-lanes: [estudo]" in out
     assert "kanban-plugin: board" in out
     assert parser.parse(out)["lanes"] == ["estudo"]
 
@@ -130,3 +130,11 @@ def test_preamble_and_extra_preserved():
     text = "---\n\nkanban-plugin: board\n\n---\n\nIntro\n\n## A\n\n- [ ] x\n\n\n"
     out = parser.serialize(parser.parse(text))
     assert "Intro" in out and "- [ ] x" in out
+
+
+def test_legacy_frontmatter_keys_are_read_and_renamed():
+    text = "---\n\nkanban-plugin: board\nmd-kanban-lanes: [casa]\n\n---\n\n## A fazer\n\n- [ ] Lavar #casa\n\n\n"
+    b = parser.parse(text)
+    assert b["lanes"] == ["casa"]
+    out = parser.serialize(b)
+    assert "kanbanmd-lanes: [casa]" in out and "md-kanban-lanes" not in out

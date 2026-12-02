@@ -6,7 +6,8 @@ import winreg
 from pathlib import Path
 
 KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
-NAME = "md-kanban"
+NAME = "kanbanMD"
+LEGACY_NAME = "md-kanban"  # Run value written before the rename
 
 
 def command() -> str:
@@ -16,6 +17,17 @@ def command() -> str:
     pyw = exe.with_name("pythonw.exe")
     script = Path(__file__).resolve().parents[1] / "app.py"
     return f'"{pyw if pyw.exists() else exe}" "{script}" --hidden'
+
+
+def migrate_legacy() -> None:
+    """Replace the old "md-kanban" Run entry, if any, with one pointing at this app."""
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, KEY, 0, winreg.KEY_ALL_ACCESS) as k:
+            winreg.QueryValueEx(k, LEGACY_NAME)
+            winreg.DeleteValue(k, LEGACY_NAME)
+            winreg.SetValueEx(k, NAME, 0, winreg.REG_SZ, command())
+    except OSError:
+        pass
 
 
 def is_enabled() -> bool:

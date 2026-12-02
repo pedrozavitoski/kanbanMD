@@ -1,4 +1,4 @@
-"""md-kanban: a Kanban board on top of a markdown file."""
+"""kanbanMD: a Kanban board on top of a markdown file."""
 from __future__ import annotations
 
 import ctypes
@@ -216,6 +216,7 @@ class App:
         from kanban.hotkey import GlobalHotkey
         from kanban.tray import Tray
 
+        autostart.migrate_legacy()
         self.tray = Tray(self)
         self.tray.start()
         self.hotkey = GlobalHotkey(self.cfg.get("hotkey") or "Ctrl+Alt+K", self.toggle_visible)
@@ -379,7 +380,7 @@ def main():
     if theme not in TITLEBAR:
         theme = "light" if autostart.system_uses_light_theme() else "dark"
     window = webview.create_window(
-        "md-kanban",
+        "kanbanMD",
         UI.as_uri(),  # file:// — no local HTTP server, so no fixed-port clash between instances
         js_api=Api(app),
         width=int(b["width"]), height=int(b["height"]),

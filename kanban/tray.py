@@ -47,8 +47,8 @@ class Tray:
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("Sair", lambda: app.quit()),
         )
-        self.icon = pystray.Icon("md-kanban", make_icon(autostart.system_uses_light_theme()),
-                                 "md-kanban", menu)
+        self.icon = pystray.Icon("kanbanMD", make_icon(autostart.system_uses_light_theme()),
+                                 "kanbanMD", menu)
 
     def start(self):
         self.icon.run_detached()

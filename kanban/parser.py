@@ -8,8 +8,8 @@ Board dict shape (what the UI receives and sends back):
   "archive": Column | None,    # the "## Archive" column after a *** line
   "settings": str | None,      # raw "%% kanban:settings ... %%" block
   "trailer": [str],            # lines after the settings block
-  "lanes": [str],              # from frontmatter md-kanban-lanes
-  "tag_colors": {tag: color},  # from frontmatter md-kanban-tag-colors
+  "lanes": [str],              # from frontmatter kanbanmd-lanes
+  "tag_colors": {tag: color},  # from frontmatter kanbanmd-tag-colors
 }
 Column = {"title": str, "complete": bool, "extra": [str], "cards": [Card]}
 Card   = {"id": str, "done": bool, "title": str, "indent": str,
@@ -60,6 +60,10 @@ def _fm_get(fm: str | None, key: str) -> str | None:
         if m:
             return m.group(1).strip()
     return None
+
+
+LANES_KEY = "kanbanmd-lanes"
+COLORS_KEY = "kanbanmd-tag-colors"
 
 
 def _fm_set(fm: str | None, key: str, value: str | None) -> str | None:
@@ -139,8 +143,8 @@ def parse(text: str) -> dict:
         "archive": None,
         "settings": None,
         "trailer": [],
-        "lanes": _parse_flow_list(_fm_get(fm, "md-kanban-lanes")),
-        "tag_colors": _parse_flow_map(_fm_get(fm, "md-kanban-tag-colors")),
+        "lanes": _parse_flow_list(_fm_get(fm, LANES_KEY) or _fm_get(fm, "md-kanban-lanes")),
+        "tag_colors": _parse_flow_map(_fm_get(fm, COLORS_KEY) or _fm_get(fm, "md-kanban-tag-colors")),
     }
 
     col = None
@@ -264,8 +268,10 @@ def serialize(board: dict) -> str:
     lanes = board.get("lanes") or []
     colors = board.get("tag_colors") or {}
     if fm is not None or lanes or colors:
-        fm = _fm_set(fm, "md-kanban-lanes", _fmt_list(lanes) if lanes else None)
-        fm = _fm_set(fm, "md-kanban-tag-colors", _fmt_map(colors) if colors else None)
+        if fm:  # boards made before the rename used md-kanban-*; rename those keys in place
+            fm = re.sub(r"(?m)^md-kanban-(lanes|tag-colors)(\s*:)", r"kanbanmd-\1\2", fm)
+        fm = _fm_set(fm, LANES_KEY, _fmt_list(lanes) if lanes else None)
+        fm = _fm_set(fm, COLORS_KEY, _fmt_map(colors) if colors else None)
 
     out: list[str] = []
     if fm is not None:
