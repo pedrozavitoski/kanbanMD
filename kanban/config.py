@@ -1,0 +1,46 @@
+"""User settings stored in %APPDATA%\\md-kanban\\config.json."""
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+
+DIR = Path(os.environ.get("APPDATA", Path.home())) / "md-kanban"
+PATH = DIR / "config.json"
+
+DEFAULTS = {
+    "file": None,
+    "theme": "system",        # system | light | dark
+    "lanes_on": False,
+    "collapsed_lanes": [],
+    "mini": False,
+    "mini_columns": [],       # titles of 1-2 columns shown in mini mode
+    "on_top": False,
+    "hotkey": "Ctrl+Alt+K",
+    "bounds": {
+        "full": {"width": 1100, "height": 700, "x": None, "y": None},
+        "mini": {"width": 340, "height": 620, "x": None, "y": None},
+    },
+}
+
+
+def load() -> dict:
+    cfg = json.loads(json.dumps(DEFAULTS))
+    try:
+        data = json.loads(PATH.read_text(encoding="utf-8"))
+        for k, v in data.items():
+            if k == "bounds" and isinstance(v, dict):
+                for mode in ("full", "mini"):
+                    cfg["bounds"][mode].update(v.get(mode) or {})
+            elif k in cfg:
+                cfg[k] = v
+    except (OSError, ValueError):
+        pass
+    return cfg
+
+
+def save(cfg: dict) -> None:
+    DIR.mkdir(parents=True, exist_ok=True)
+    tmp = PATH.with_suffix(".tmp")
+    tmp.write_text(json.dumps(cfg, indent=2, ensure_ascii=False), encoding="utf-8")
+    os.replace(tmp, PATH)

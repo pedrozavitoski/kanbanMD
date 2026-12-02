@@ -1,0 +1,68 @@
+# md-kanban
+
+Quadro Kanban para Windows em cima de um arquivo Markdown. O `.md` é a fonte de verdade: o que você muda no app vai para o arquivo, e o que muda no arquivo (Obsidian, VS Code, Bloco de notas) aparece no app.
+
+## Rodar
+
+```powershell
+.venv\Scripts\python app.py            # janela normal
+.venv\Scripts\python app.py --hidden   # começa escondido na bandeja
+.venv\Scripts\python app.py --debug    # abre o DevTools do WebView2
+```
+
+Primeira vez: `python -m venv .venv` e `.venv\Scripts\pip install -r requirements-dev.txt`.
+
+## Gerar o .exe
+
+```powershell
+.\build.ps1
+```
+
+Sai em `dist\md-kanban\md-kanban.exe`. Copie a pasta para onde quiser (ex.: `%LOCALAPPDATA%\Programs\md-kanban`) antes de ligar "Iniciar com o Windows", porque o registro guarda o caminho do exe.
+
+## Formato do arquivo
+
+Compatível com o plugin Kanban do Obsidian:
+
+```md
+---
+
+kanban-plugin: board
+md-kanban-lanes: [trabalho, pessoal]
+
+---
+
+## A fazer
+
+- [ ] Preparar apresentação #trabalho #urgente
+	Nota livre do card
+	- [ ] Subtarefa
+	- [x] Subtarefa feita
+
+## Feito
+
+**Complete**
+- [x] Card concluído
+```
+
+- `## Nome` é coluna; `- [ ]` é card; linhas indentadas com tab são a nota e a checklist do card.
+- `#tag` no título vira chip colorido e filtro. Cores opcionais: `md-kanban-tag-colors: {trabalho: "#3b82f6"}`.
+- Raias (swimlanes): `md-kanban-lanes` lista as tags que viram raias; mover um card de raia troca a tag.
+- `**Complete**` marca a coluna de concluídos: marcar um card leva ele para lá.
+
+## Atalhos
+
+| Tecla | Ação |
+|---|---|
+| `Ctrl+Alt+K` | mostrar/esconder (global) |
+| `N` | novo card |
+| `/` | buscar (texto ou `#tag`) |
+| setas, `Enter`, `Esc` | navegar, abrir, fechar |
+| `Ctrl+←/→` | mover card de coluna |
+| `Ctrl+↑/↓` | reordenar |
+
+## Desenvolvimento
+
+- `pytest` testa o parser (round-trip, validação, correção).
+- `python devserver.py` serve a UI em `http://localhost:8765/?dev=1` com a API Python real por HTTP, para depurar no navegador. Usa uma pasta de config temporária.
+- Configurações do app: `%APPDATA%\md-kanban\config.json`.
