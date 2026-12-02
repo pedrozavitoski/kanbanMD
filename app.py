@@ -14,9 +14,15 @@ from kanban.storage import BoardFile
 BASE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
 UI = BASE / "ui" / "index.html"
 
-WM_SYSCOMMAND = 0x0112
-SC_SIZE = 0xF000
-EDGES = {"l": 1, "r": 2, "t": 3, "tl": 4, "tr": 5, "b": 6, "bl": 7, "br": 8}
+# DWM window attributes (Windows 11) used to color the native title bar like the app theme.
+DWMWA_USE_IMMERSIVE_DARK_MODE = 20
+DWMWA_BORDER_COLOR = 34
+DWMWA_CAPTION_COLOR = 35
+DWMWA_TEXT_COLOR = 36
+TITLEBAR = {  # COLORREF is 0x00BBGGRR; values mirror --bg / --text in ui/styles.css
+    False: {"caption": 0x00F1F3F4, "text": 0x001D1E1F},
+    True: {"caption": 0x00191A1A, "text": 0x00E7EBEC},
+}
 
 
 class App:
@@ -152,12 +158,22 @@ class App:
         if f and Path(f).exists():
             os.startfile(f)  # noqa: S606 - opens the user's own file with its default app
 
-    def start_resize(self, edge: str):
+    def style_window(self, dark: bool, title: str | None = None):
+        """Match the native title bar to the app theme and show the board name in it."""
         h = self.hwnd()
-        if not h or edge not in EDGES:
+        if not h:
             return
-        ctypes.windll.user32.ReleaseCapture()
-        ctypes.windll.user32.PostMessageW(h, WM_SYSCOMMAND, SC_SIZE + EDGES[edge], 0)
+        dwm = ctypes.windll.dwmapi
+        colors = TITLEBAR[bool(dark)]
+        for attr, value in ((DWMWA_USE_IMMERSIVE_DARK_MODE, int(bool(dark))),
+                            (DWMWA_CAPTION_COLOR, colors["caption"]),
+                            (DWMWA_BORDER_COLOR, colors["caption"]),
+                            (DWMWA_TEXT_COLOR, colors["text"])):
+            v = ctypes.c_int(value)
+            dwm.DwmSetWindowAttribute(h, attr, ctypes.byref(v), ctypes.sizeof(v))
+        if title is not None:
+            form = self.window.native
+            self.on_ui(lambda: setattr(form, "Text", title))
 
     def _refresh_tray(self):
         if self.tray:
@@ -340,8 +356,8 @@ class Api:
         if path and Path(path).exists():
             os.startfile(path)  # noqa: S606 - the user's own file
 
-    def start_resize(self, edge):
-        self._app.start_resize(edge)
+    def style_window(self, dark, title=None):
+        self._app.style_window(dark, title)
 
     def quit(self):
         threading.Thread(target=self._app.quit, daemon=True).start()
@@ -356,13 +372,11 @@ def main():
     dark = app.cfg["theme"] == "dark" or (app.cfg["theme"] == "system" and not autostart.system_uses_light_theme())
     window = webview.create_window(
         "md-kanban",
-        str(UI),
+        UI.as_uri(),  # file:// — no local HTTP server, so no fixed-port clash between instances
         js_api=Api(app),
         width=int(b["width"]), height=int(b["height"]),
         x=b.get("x"), y=b.get("y"),
         min_size=(300, 280),
-        frameless=True,
-        easy_drag=False,
         on_top=app.cfg["on_top"],
         hidden=hidden,
         background_color="#1f1f1f" if dark else "#f5f5f4",

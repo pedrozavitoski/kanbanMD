@@ -77,18 +77,6 @@ input:focus, textarea:focus, select:focus { border-color: var(--accent); box-sha
 .icon-btn.on { color: var(--accent); background: var(--accent-bg); }
 .link { border: 0; background: none; padding: 0; color: var(--accent); }
 
-/* ------------------------------------------------ resize edges (frameless window) */
-#edges div { position: fixed; z-index: 100; }
-#edges [data-edge="t"] { top: 0; left: 6px; right: 6px; height: 4px; cursor: ns-resize; }
-#edges [data-edge="b"] { bottom: 0; left: 6px; right: 6px; height: 4px; cursor: ns-resize; }
-#edges [data-edge="l"] { left: 0; top: 6px; bottom: 6px; width: 4px; cursor: ew-resize; }
-#edges [data-edge="r"] { right: 0; top: 6px; bottom: 6px; width: 4px; cursor: ew-resize; }
-#edges [data-edge="tl"] { top: 0; left: 0; width: 8px; height: 8px; cursor: nwse-resize; }
-#edges [data-edge="br"] { bottom: 0; right: 0; width: 10px; height: 10px; cursor: nwse-resize; }
-#edges [data-edge="tr"] { top: 0; right: 0; width: 8px; height: 8px; cursor: nesw-resize; }
-#edges [data-edge="bl"] { bottom: 0; left: 0; width: 8px; height: 8px; cursor: nesw-resize; }
-body.dev #edges { display: none; }
-
 /* ------------------------------------------------ title bar */
 #titlebar {
   height: 40px; flex: none; display: flex; align-items: center; gap: 2px; padding: 0 6px 0 12px;

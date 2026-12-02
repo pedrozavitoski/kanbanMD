@@ -151,10 +151,21 @@ function applyTheme() {
   const pref = S.cfg?.theme || 'system';
   const dark = pref === 'dark' || (pref === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  styleWindow(dark);
+}
+let lastChrome = '';
+function styleWindow(dark) {
+  const name = S.board && S.file ? S.file.split(/[\\/]/).pop() : '';
+  const title = name ? `${name} — md-kanban` : 'md-kanban';
+  const key = `${dark}|${title}`;
+  if (key === lastChrome || !booted) return;
+  lastChrome = key;
+  api.style_window(dark, title).catch(() => {});
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 
 function renderChrome() {
+  applyTheme();
   document.body.classList.toggle('mini', !!S.cfg.mini);
   document.body.classList.toggle('dev', DEV);
   const hasBoard = !!S.board;
@@ -773,7 +784,6 @@ $('#search').addEventListener('input', (e) => { S.search = e.target.value; rende
 $('#search').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); e.target.blur(); navigate('ArrowDown'); } });
 
 /* ================================================================ title bar + menu */
-$('#btn-hide').addEventListener('click', () => api.hide());
 $('#btn-pin').addEventListener('click', async () => { S.cfg.on_top = !S.cfg.on_top; renderChrome(); await api.set_on_top(S.cfg.on_top); });
 $('#btn-mini').addEventListener('click', async () => { await api.set_mini(!S.cfg.mini); if (DEV) { S.cfg.mini = !S.cfg.mini; renderAll(); } });
 $('#btn-lanes').addEventListener('click', () => {
@@ -843,11 +853,6 @@ $('#menu').addEventListener('change', async (e) => {
   if (m === 'ontop') { S.cfg.on_top = t.checked; renderChrome(); api.set_on_top(t.checked); }
   if (m === 'autostart') { S.autostart = await api.set_autostart(t.checked); t.checked = S.autostart; }
 });
-
-/* ================================================================ resize edges */
-document.querySelectorAll('#edges [data-edge]').forEach(el => el.addEventListener('mousedown', (e) => {
-  if (e.button === 0) { e.preventDefault(); api.start_resize(el.dataset.edge); }
-}));
 
 /* ================================================================ start screen */
 function showStart(mode, data = {}) {
