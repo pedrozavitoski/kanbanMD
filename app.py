@@ -19,9 +19,11 @@ DWMWA_USE_IMMERSIVE_DARK_MODE = 20
 DWMWA_BORDER_COLOR = 34
 DWMWA_CAPTION_COLOR = 35
 DWMWA_TEXT_COLOR = 36
+THEMES = ("system", "light", "dark", "ascii")
 TITLEBAR = {  # COLORREF is 0x00BBGGRR; values mirror --bg / --text in ui/styles.css
-    False: {"caption": 0x00F1F3F4, "text": 0x001D1E1F},
-    True: {"caption": 0x00191A1A, "text": 0x00E7EBEC},
+    "light": {"dark": 0, "caption": 0x00F1F3F4, "text": 0x001D1E1F},
+    "dark": {"dark": 1, "caption": 0x00191A1A, "text": 0x00E7EBEC},
+    "ascii": {"dark": 1, "caption": 0x00000000, "text": 0x0066FF33},
 }
 
 
@@ -139,6 +141,8 @@ class App:
         self._refresh_tray()
 
     def set_theme(self, value: str):
+        if value not in THEMES:
+            return
         self.cfg["theme"] = value
         self.save_cfg()
         self.push("onConfig", self.cfg_payload())
@@ -158,14 +162,16 @@ class App:
         if f and Path(f).exists():
             os.startfile(f)  # noqa: S606 - opens the user's own file with its default app
 
-    def style_window(self, dark: bool, title: str | None = None):
+    def style_window(self, theme, title: str | None = None):
         """Match the native title bar to the app theme and show the board name in it."""
         h = self.hwnd()
         if not h:
             return
         dwm = ctypes.windll.dwmapi
-        colors = TITLEBAR[bool(dark)]
-        for attr, value in ((DWMWA_USE_IMMERSIVE_DARK_MODE, int(bool(dark))),
+        if isinstance(theme, bool):  # older UI sent a dark flag
+            theme = "dark" if theme else "light"
+        colors = TITLEBAR.get(theme, TITLEBAR["light"])
+        for attr, value in ((DWMWA_USE_IMMERSIVE_DARK_MODE, colors["dark"]),
                             (DWMWA_CAPTION_COLOR, colors["caption"]),
                             (DWMWA_BORDER_COLOR, colors["caption"]),
                             (DWMWA_TEXT_COLOR, colors["text"])):
@@ -328,7 +334,7 @@ class Api:
 
     # ------------------------------------------------------------ settings & window
     def set_config(self, key, value):
-        if key in ("lanes_on", "collapsed_lanes", "mini_columns"):
+        if key in ("lanes_on", "collapsed_lanes", "mini_columns", "show_shortcuts"):
             self._app.cfg[key] = value
             self._app.save_cfg()
         return self._app.cfg
@@ -356,8 +362,8 @@ class Api:
         if path and Path(path).exists():
             os.startfile(path)  # noqa: S606 - the user's own file
 
-    def style_window(self, dark, title=None):
-        self._app.style_window(dark, title)
+    def style_window(self, theme, title=None):
+        self._app.style_window(theme, title)
 
     def quit(self):
         threading.Thread(target=self._app.quit, daemon=True).start()
@@ -369,7 +375,9 @@ def main():
     hidden = "--hidden" in sys.argv
     app = App(hidden=hidden)
     b = app.cfg["bounds"][app.mode()]
-    dark = app.cfg["theme"] == "dark" or (app.cfg["theme"] == "system" and not autostart.system_uses_light_theme())
+    theme = app.cfg["theme"]
+    if theme not in TITLEBAR:
+        theme = "light" if autostart.system_uses_light_theme() else "dark"
     window = webview.create_window(
         "md-kanban",
         UI.as_uri(),  # file:// — no local HTTP server, so no fixed-port clash between instances
@@ -379,7 +387,7 @@ def main():
         min_size=(300, 280),
         on_top=app.cfg["on_top"],
         hidden=hidden,
-        background_color="#1f1f1f" if dark else "#f5f5f4",
+        background_color={"ascii": "#000000", "dark": "#1f1f1f"}.get(theme, "#f5f5f4"),
         text_select=True,
     )
     app.window = window

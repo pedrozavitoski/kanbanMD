@@ -7,6 +7,8 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <a class="skip-link" href="#board-wrap" id="skip-board">Pular para o quadro</a>
+
   <header id="titlebar">
     <div class="brand">
       <span class="ico" data-icon="kanban"></span>
@@ -14,26 +16,36 @@
     </div>
     <div class="drag"></div>
     <div id="board-tools">
-      <label class="search">
+      <div class="search" role="search">
         <span class="ico" data-icon="search"></span>
-        <input id="search" type="search" placeholder="Buscar ou #tag" autocomplete="off" spellcheck="false">
-      </label>
-      <button id="btn-lanes" class="icon-btn" title="Raias por tag" aria-label="Raias por tag"><span class="ico" data-icon="lanes"></span></button>
-      <button id="btn-mini" class="icon-btn" title="Modo mini" aria-label="Modo mini"><span class="ico" data-icon="mini"></span></button>
+        <label for="search" class="sr-only">Buscar cards por texto ou #tag</label>
+        <input id="search" type="search" placeholder="Buscar ou #tag" autocomplete="off" spellcheck="false"
+               aria-describedby="search-count">
+        <span id="search-count" class="sr-only"></span>
+      </div>
+      <button id="btn-lanes" class="icon-btn" type="button" aria-pressed="false" title="Raias por tag"><span class="ico" data-icon="lanes"></span><span class="sr-only">Raias por tag</span></button>
+      <button id="btn-mini" class="icon-btn" type="button" aria-pressed="false" title="Modo mini"><span class="ico" data-icon="mini"></span><span class="sr-only">Modo mini</span></button>
     </div>
-    <button id="btn-pin" class="icon-btn" title="Sempre no topo" aria-label="Sempre no topo"><span class="ico" data-icon="pin"></span></button>
-    <button id="btn-menu" class="icon-btn" title="Menu" aria-label="Menu"><span class="ico" data-icon="dots"></span></button>
+    <button id="btn-pin" class="icon-btn" type="button" aria-pressed="false" title="Sempre no topo"><span class="ico" data-icon="pin"></span><span class="sr-only">Sempre no topo</span></button>
+    <button id="btn-menu" class="icon-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu" title="Menu e configurações"><span class="ico" data-icon="dots"></span><span class="sr-only">Menu e configurações</span></button>
   </header>
 
-  <div id="menu" class="popover" hidden></div>
-  <div id="filterbar" hidden></div>
+  <div id="menu" class="popover" role="dialog" aria-label="Menu e configurações" hidden></div>
+  <div id="filterbar" role="toolbar" aria-label="Filtrar por tag" hidden></div>
 
   <main id="main">
-    <section id="start" hidden></section>
-    <section id="board-wrap" hidden><div id="board"></div></section>
-    <aside id="panel" hidden></aside>
+    <section id="start" aria-live="polite" hidden></section>
+    <section id="board-wrap" aria-labelledby="board-h" tabindex="-1" hidden>
+      <h1 id="board-h" class="sr-only">Quadro</h1>
+      <div id="board"></div>
+    </section>
+    <aside id="panel" aria-labelledby="panel-h" hidden></aside>
   </main>
 
+  <footer id="shortcuts" aria-label="Atalhos de teclado" hidden></footer>
+
+  <p id="card-hint" class="sr-only">Enter abre o editor. X conclui. Setas navegam. Control mais setas move o card.</p>
+  <div id="sr-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
   <div id="toast" role="status" aria-live="polite"></div>
   <script src="app.js"></script>
 </body>

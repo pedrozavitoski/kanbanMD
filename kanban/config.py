@@ -10,7 +10,8 @@ PATH = DIR / "config.json"
 
 DEFAULTS = {
     "file": None,
-    "theme": "system",        # system | light | dark
+    "theme": "system",        # system | light | dark | ascii
+    "show_shortcuts": True,   # keyboard shortcut bar at the bottom
     "lanes_on": False,
     "collapsed_lanes": [],
     "mini": False,

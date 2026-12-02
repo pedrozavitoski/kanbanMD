@@ -24,7 +24,8 @@ class Tray:
     def __init__(self, app):
         self.app = app  # the App instance from app.py
         theme = lambda value: pystray.MenuItem(  # noqa: E731
-            {"system": "Seguir o sistema", "light": "Claro", "dark": "Escuro"}[value],
+            {"system": "Seguir o sistema", "light": "Claro", "dark": "Escuro",
+             "ascii": "ASCII (monitor antigo)"}[value],
             lambda: app.set_theme(value),
             checked=lambda _: app.cfg["theme"] == value,
             radio=True,
@@ -35,7 +36,8 @@ class Tray:
                              checked=lambda _: app.cfg["mini"]),
             pystray.MenuItem("Sempre no topo", lambda: app.set_on_top(not app.cfg["on_top"]),
                              checked=lambda _: app.cfg["on_top"]),
-            pystray.MenuItem("Tema", pystray.Menu(theme("system"), theme("light"), theme("dark"))),
+            pystray.MenuItem("Tema", pystray.Menu(theme("system"), theme("light"), theme("dark"),
+                                             theme("ascii"))),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("Escolher arquivo…", lambda: app.show_start()),
             pystray.MenuItem("Abrir .md no editor", lambda: app.open_in_editor(),
