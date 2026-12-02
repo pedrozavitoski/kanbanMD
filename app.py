@@ -69,6 +69,25 @@ class App:
         except Exception:
             return None
 
+    def on_ui(self, fn) -> None:
+        """Run fn on the window's UI thread.
+
+        WinForms property setters (TopMost, Size, Location...) called from another thread
+        send a synchronous message to the UI thread while pythonnet still holds the GIL.
+        If the UI thread needs the GIL at that moment (e.g. dispatching a JS api call),
+        both wait forever. Form.Invoke is a method call, so pythonnet releases the GIL
+        while it waits, and fn then runs on the UI thread without any cross-thread send.
+        """
+        form = self.window.native if self.window else None
+        if form is None:
+            return
+        if form.InvokeRequired:
+            from System import Func, Type  # pythonnet, available once the window exists
+
+            form.Invoke(Func[Type](fn))
+        else:
+            fn()
+
     def show(self):
         if not self.window:
             return
@@ -91,7 +110,8 @@ class App:
     def set_on_top(self, on: bool):
         self.cfg["on_top"] = bool(on)
         if self.window:
-            self.window.on_top = bool(on)
+            form = self.window.native
+            self.on_ui(lambda: setattr(form, "TopMost", bool(on)))
         self.save_cfg()
         self.push("onConfig", self.cfg_payload())
         self._refresh_tray()
@@ -103,9 +123,11 @@ class App:
         self.cfg["mini"] = on
         b = self.cfg["bounds"][self.mode()]
         if self.window:
-            self.window.resize(int(b["width"]), int(b["height"]))
-            if b.get("x") is not None and b.get("y") is not None:
-                self.window.move(int(b["x"]), int(b["y"]))
+            def apply():
+                self.window.resize(int(b["width"]), int(b["height"]))
+                if b.get("x") is not None and b.get("y") is not None:
+                    self.window.move(int(b["x"]), int(b["y"]))
+            self.on_ui(apply)
         self.save_cfg()
         self.push("onConfig", self.cfg_payload())
         self._refresh_tray()
