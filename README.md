@@ -4,6 +4,12 @@
 
 Quadro Kanban para Windows em cima de um arquivo Markdown. O `.md` é a fonte de verdade: o que você muda no app vai para o arquivo, e o que muda no arquivo (Obsidian, VS Code, Bloco de notas) aparece no app.
 
+![kanbanMD no tema claro](assets/screenshot-light.png)
+
+Tem também os temas escuro e ASCII, que imita um monitor antigo de fósforo verde:
+
+![kanbanMD no tema ASCII](assets/screenshot-ascii.png)
+
 ## Baixar
 
 Pegue o `.zip` da versão mais recente em [Releases](https://github.com/pedrozavitoski/kanbanMD/releases/latest), extraia a pasta onde quiser (por exemplo `%LOCALAPPDATA%\Programs\kanbanMD`) e abra `kanbanMD.exe`. Não precisa instalar Python.
