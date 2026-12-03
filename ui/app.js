@@ -77,16 +77,62 @@ function removeTag(title, tag) {
 }
 const addTag = (title, tag) => (tagsOf(title).some(t => norm(t) === norm(tag)) ? title : `${title.trim()} #${tag}`.trim());
 
-const lanes = () => (S.board?.lanes || []);
+/* Swimlanes. With lanes listed in the file (kanbanmd-lanes), those are the
+   lanes. Otherwise every tag on a visible card is a lane (alphabetical, so
+   lanes don't jump around as cards move). Either way a card sits in the lane
+   of its first tag that is a lane. */
+const configuredLanes = () => (S.board?.lanes || []);
+const autoLanes = () => !configuredLanes().length;
+let laneCache = null;
+function lanes() {
+  if (!S.board) return [];
+  if (!autoLanes()) return configuredLanes();
+  if (laneCache) return laneCache;
+  const seen = new Map();
+  for (const ci of visibleColumns()) for (const c of S.board.columns[ci].cards) {
+    if (!matches(c)) continue;
+    for (const tag of tagsOf(c.title)) if (!seen.has(norm(tag))) seen.set(norm(tag), tag);
+  }
+  laneCache = [...seen.values()].sort((a, b) => norm(a).localeCompare(norm(b)));
+  queueMicrotask(() => { laneCache = null; }); // valid for the current render pass only
+  return laneCache;
+}
 const lanesOn = () => !!(S.cfg?.lanes_on && lanes().length);
 function laneOf(card) {
-  const ts = tagsOf(card.title).map(norm);
-  return lanes().find(l => ts.includes(norm(l))) ?? null;
+  const ls = lanes();
+  for (const tag of tagsOf(card.title)) {
+    const hit = ls.find(l => norm(l) === norm(tag));
+    if (hit) return hit;
+  }
+  return null;
 }
+/* Insert #tag before the card's first tag, so it becomes the card's lane. */
+function addTagFirst(title, tag) {
+  for (const m of String(title).matchAll(TAG_RE)) {
+    if (/^\d+$/.test(m[2])) continue;
+    const at = m.index + m[1].length;
+    return `${title.slice(0, at)}#${tag} ${title.slice(at)}`.replace(/\s{2,}/g, ' ').trim();
+  }
+  return addTag(title, tag);
+}
+/* Move a card to `lane` (null = no lane): swaps its lane tag, keeps its other tags. */
 function setLane(card, lane) {
   let t = card.title;
-  for (const l of lanes()) t = removeTag(t, l);
-  card.title = lane ? addTag(t, lane) : t;
+  if (autoLanes()) {
+    // a card that already has the target tag just puts it first; otherwise the old lane tag is swapped out
+    const cur = laneOf(card);
+    const has = lane && tagsOf(t).some(x => norm(x) === norm(lane));
+    if (cur && !has) t = removeTag(t, cur);
+  }
+  else for (const l of configuredLanes()) t = removeTag(t, l);
+  if (lane) t = addTagFirst(removeTag(t, lane), lane);
+  card.title = t;
+}
+/* In automatic mode the "no tag" lane holds cards without tags; moving a tagged
+   card there would mean deleting its tags, so it isn't allowed. */
+function blockedLaneMove(card, lane) {
+  if (lane === null && autoLanes() && tagsOf(card.title).length) { toast(t('actions.noTagLaneBlocked'), 4000); return true; }
+  return false;
 }
 function findCard(id) {
   if (!S.board || !id) return null;
@@ -150,7 +196,7 @@ function laneList() {
   return [...lanes(), null];
 }
 const laneKey = (l) => (l === null ? '__outros' : l);
-const laneName = (l) => (l === null ? t('common.others') : `#${l}`);
+const laneName = (l) => (l === null ? t(autoLanes() ? 'common.noTag' : 'common.others') : `#${l}`);
 const isCollapsed = (l) => (S.cfg.collapsed_lanes || []).includes(laneKey(l));
 
 /* Spoken description of a card, used as its accessible name. */
@@ -295,7 +341,8 @@ function cardsIn(colIdx, lane) {
 }
 
 function cardHtml(card, tabbable) {
-  const ts = tagsOf(card.title).filter(t => !(lanesOn() && lanes().some(l => norm(l) === norm(t))));
+  const lane = lanesOn() ? laneOf(card) : null; // the lane heading already shows this tag
+  const ts = tagsOf(card.title).filter(tag => !(lane && norm(tag) === norm(lane)));
   const ck = checks(card);
   const doneN = ck.filter(c => c.done).length;
   const meta = [
@@ -316,6 +363,7 @@ function cardHtml(card, tabbable) {
 }
 
 function renderBoard() {
+  laneCache = null;
   if (!S.board) return;
   const board = $('#board');
   const focusInBoard = board.contains(document.activeElement);
@@ -476,6 +524,7 @@ function moveCard(id, toCol, lane, beforeId) {
   const found = findCard(id);
   if (!found || beforeId === id) return;
   const { col, ci, card, colIdx: fromCol } = found;
+  if (lane !== undefined && blockedLaneMove(card, lane)) return;
   col.cards.splice(ci, 1);
   if (lane !== undefined) setLane(card, lane);
   const target = S.board.columns[toCol];
@@ -745,9 +794,9 @@ function renderPanel() {
   const tags = tagsOf(card.title);
   const ck = checks(card);
   const doneN = ck.filter(c => c.done).length;
-  const laneOpts = lanes().length
+  const laneOpts = (lanesOn() || (!autoLanes() && lanes().length))
     ? `<div><label class="p-label" for="p-lane">${esc(t('panel.lane'))}</label><select id="p-lane" data-f="lane">
-        <option value="">${esc(t('common.others'))}</option>${lanes().map(l => `<option ${norm(laneOf(card) || '') === norm(l) ? 'selected' : ''} value="${esc(l)}">#${esc(l)}</option>`).join('')}
+        <option value="">${esc(laneName(null))}</option>${lanes().map(l => `<option ${norm(laneOf(card) || '') === norm(l) ? 'selected' : ''} value="${esc(l)}">#${esc(l)}</option>`).join('')}
       </select></div>` : '';
   panel.hidden = false;
   panel.innerHTML = `
@@ -851,7 +900,7 @@ $('#panel').addEventListener('change', (e) => {
   } else if (field === 'lane') {
     const lane = e.target.value || null;
     if (lanesOn()) moveCard(f.card.id, f.colIdx, lane, null);
-    else { setLane(f.card, lane); commit(); announce(t('panel.laneSet', { name: laneName(lane) })); }
+    else if (!blockedLaneMove(f.card, lane)) { setLane(f.card, lane); commit(); announce(t('panel.laneSet', { name: laneName(lane) })); }
     renderPanel();
   }
 });
@@ -1075,7 +1124,7 @@ function openMenu() {
       <label class="m-row"><input type="checkbox" id="m-lastdone" data-m="lastdone" aria-describedby="m-lastdone-hint" ${S.cfg.last_col_done !== false ? 'checked' : ''}>${esc(t('menu.lastColDone'))}</label>
       <div class="m-hint" id="m-lastdone-hint">${esc(t('menu.lastColDoneHint'))}</div></div>` : ''}
     ${hasBoard ? `<div class="m-sec"><label class="m-label" for="m-lanes">${esc(t('menu.lanes'))}</label>
-      <input id="m-lanes" data-m="lanes" style="width:100%" placeholder="${esc(t('menu.lanesPlaceholder'))}" value="${esc(lanes().join(', '))}" aria-describedby="m-lanes-hint">
+      <input id="m-lanes" data-m="lanes" style="width:100%" placeholder="${esc(t('menu.lanesPlaceholder'))}" value="${esc(configuredLanes().join(', '))}" aria-describedby="m-lanes-hint">
       <div class="m-hint" id="m-lanes-hint">${esc(t('menu.lanesHint'))}</div>
       <label class="m-row"><input type="checkbox" id="m-lanes-on" data-m="lanes-on" ${S.cfg.lanes_on ? 'checked' : ''}>${esc(t('menu.showLanes'))}</label></div>
     <fieldset class="m-sec"><legend>${esc(t('menu.miniLegend'))}</legend>

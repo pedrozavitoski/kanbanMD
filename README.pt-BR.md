@@ -78,7 +78,7 @@ kanbanmd-lanes: [trabalho, pessoal]
 
 - `## Nome` é coluna; `- [ ]` é card; linhas indentadas com tab são a nota e a checklist do card.
 - `#tag` no título vira chip colorido e filtro. Cores opcionais: `kanbanmd-tag-colors: {trabalho: "#3b82f6"}`.
-- Raias (swimlanes): `kanbanmd-lanes` lista as tags que viram raias; mover um card de raia troca a tag.
+- Raias (swimlanes): por padrão, cada tag dos cards visíveis vira uma raia, e um card com várias tags fica na raia da primeira. Para usar só algumas tags, liste-as em `kanbanmd-lanes` (ou no menu). Mover um card de raia troca essa tag e mantém as outras.
 - `**Complete**` marca a coluna de concluídos: marcar um card leva ele para lá. Sem ele, a última coluna funciona como a de concluídos (opção no menu).
 
 ## Idioma

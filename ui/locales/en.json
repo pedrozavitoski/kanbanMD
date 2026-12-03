@@ -14,14 +14,15 @@
     "cards_one": "{{count}} card",
     "cards_other": "{{count}} cards",
     "columns_one": "{{count}} column",
-    "columns_other": "{{count}} columns"
+    "columns_other": "{{count}} columns",
+    "noTag": "No tag"
   },
   "chrome": {
     "skipToBoard": "Skip to board",
     "searchLabel": "Search cards by text or #tag",
     "searchPlaceholder": "Search or #tag",
     "lanes": "Swimlanes by tag",
-    "lanesNeedSetup": "Swimlanes by tag (set them up in the menu)",
+    "lanesNeedSetup": "Swimlanes by tag (no visible card has tags)",
     "mini": "Mini mode",
     "pin": "Always on top",
     "menu": "Menu and settings",
@@ -131,7 +132,7 @@
     "pinOff": "Always on top off",
     "miniOn": "Mini mode",
     "miniOff": "Full mode",
-    "lanesNeedSetup": "Set up the swimlanes (tags) in the menu to turn them on.",
+    "lanesNeedSetup": "No visible card has tags to use as swimlanes.",
     "lanesOn": "Swimlanes on",
     "lanesOff": "Swimlanes off",
     "lanesSet": "Swimlanes: {{list}}",
@@ -149,7 +150,8 @@
     "externalUpdated": "Board updated with changes from the file",
     "externalInvalid": "The file was edited and now has format problems.",
     "boardCreated": "Board created.",
-    "fixed": "File fixed. Backup: {{name}}"
+    "fixed": "File fixed. Backup: {{name}}",
+    "noTagLaneBlocked": "To take the card out of the swimlanes, remove its tags in the editor."
   },
   "panel": {
     "heading": "Card editor",
@@ -205,9 +207,9 @@
     "doneSection": "Done cards",
     "lastColDone": "The last column is the done column",
     "lastColDoneHint": "Moving a card there marks it done; moving it out unmarks it. A column marked as done in the file takes priority.",
-    "lanes": "Swimlanes (tags separated by commas)",
+    "lanes": "Swimlanes (tags separated by commas, optional)",
     "lanesPlaceholder": "work, personal, study",
-    "lanesHint": "Cards with none of these tags go to “Other”. Saved in the .md frontmatter.",
+    "lanesHint": "Empty: every tag on a visible card becomes a swimlane. A card with several tags goes in the lane of its first tag. With a list, only those tags become lanes and the rest go to “Other”. Saved in the .md frontmatter.",
     "showLanes": "Show swimlanes",
     "miniLegend": "Mini mode: up to 2 columns",
     "enableMini": "Turn on mini mode",

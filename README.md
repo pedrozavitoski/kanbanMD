@@ -82,7 +82,7 @@ kanbanmd-lanes: [work, personal]
 
 - `## Name` is a column; `- [ ]` is a card; lines indented with a tab are the card's note and checklist.
 - A `#tag` in the title becomes a colored chip and a filter. Optional colors: `kanbanmd-tag-colors: {work: "#3b82f6"}`.
-- Swimlanes: `kanbanmd-lanes` lists the tags that become lanes; moving a card to another lane swaps the tag.
+- Swimlanes: by default every tag on a visible card becomes a lane, and a card with several tags goes in the lane of its first tag. To use only some tags, list them in `kanbanmd-lanes` (or in the menu). Moving a card to another lane swaps that tag and keeps the others.
 - `**Complete**` marks the done column: completing a card moves it there. Without it, the last column works as the done column (an option in the menu).
 
 ## Shortcuts

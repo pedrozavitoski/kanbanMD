@@ -16,14 +16,15 @@
     "columns_one": "{{count}} coluna",
     "columns_other": "{{count}} colunas",
     "cards_zero": "{{count}} cards",
-    "columns_zero": "{{count}} colunas"
+    "columns_zero": "{{count}} colunas",
+    "noTag": "Sem tag"
   },
   "chrome": {
     "skipToBoard": "Pular para o quadro",
     "searchLabel": "Buscar cards por texto ou #tag",
     "searchPlaceholder": "Buscar ou #tag",
     "lanes": "Raias por tag",
-    "lanesNeedSetup": "Raias por tag (defina as raias no menu)",
+    "lanesNeedSetup": "Raias por tag (nenhum card visível tem tags)",
     "mini": "Modo mini",
     "pin": "Sempre no topo",
     "menu": "Menu e configurações",
@@ -135,7 +136,7 @@
     "pinOff": "Sempre no topo desativado",
     "miniOn": "Modo mini",
     "miniOff": "Modo completo",
-    "lanesNeedSetup": "Defina as raias (tags) no menu para ativá-las.",
+    "lanesNeedSetup": "Nenhum card visível tem tags para virar raia.",
     "lanesOn": "Raias ativadas",
     "lanesOff": "Raias desativadas",
     "lanesSet": "Raias: {{list}}",
@@ -153,7 +154,8 @@
     "externalUpdated": "Quadro atualizado com mudanças do arquivo",
     "externalInvalid": "O arquivo foi editado e ficou com problemas de formato.",
     "boardCreated": "Quadro criado.",
-    "fixed": "Arquivo corrigido. Backup: {{name}}"
+    "fixed": "Arquivo corrigido. Backup: {{name}}",
+    "noTagLaneBlocked": "Para tirar o card das raias, remova as tags dele no editor."
   },
   "panel": {
     "heading": "Editor do card",
@@ -209,9 +211,9 @@
     "doneSection": "Concluídos",
     "lastColDone": "Última coluna é a de concluídos",
     "lastColDoneHint": "Mover um card para lá marca como feito; tirar de lá desmarca. Uma coluna marcada como de concluídos no arquivo tem prioridade.",
-    "lanes": "Raias (tags separadas por vírgula)",
+    "lanes": "Raias (tags separadas por vírgula, opcional)",
     "lanesPlaceholder": "trabalho, pessoal, estudo",
-    "lanesHint": "Cards sem nenhuma dessas tags ficam em “Outros”. Salvo no frontmatter do .md.",
+    "lanesHint": "Vazio: cada tag dos cards visíveis vira uma raia. Um card com várias tags fica na raia da primeira. Com uma lista, só essas tags viram raias e o resto fica em “Outros”. Salvo no frontmatter do .md.",
     "showLanes": "Mostrar raias",
     "miniLegend": "Modo mini: até 2 colunas",
     "enableMini": "Ativar modo mini",
