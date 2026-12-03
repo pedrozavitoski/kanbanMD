@@ -2,22 +2,15 @@
 from __future__ import annotations
 
 import pystray
-from PIL import Image, ImageDraw
+from PIL import Image
 
 from . import autostart
+from .icon import draw_mark
 
 
 def make_icon(light_taskbar: bool) -> Image.Image:
-    size = 64
-    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    fg = (40, 40, 40, 255) if light_taskbar else (235, 235, 235, 255)
-    accent = (55, 138, 221, 255)
-    d.rounded_rectangle((2, 2, 62, 62), radius=12, outline=fg, width=4)
-    for i, h in enumerate((38, 24, 14)):
-        x = 11 + i * 15
-        d.rounded_rectangle((x, 12, x + 11, 12 + h), radius=3, fill=accent if i == 0 else fg)
-    return img
+    fg = (32, 32, 32, 255) if light_taskbar else (240, 240, 240, 255)
+    return draw_mark(64, fg)
 
 
 class Tray:

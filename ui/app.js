@@ -13,7 +13,8 @@ const api = new Proxy({}, {
 /* ================================================================ icons (decorative: hidden from screen readers) */
 const P = (d) => `<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const ICONS = {
-  kanban: P('<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 7v8M12 7v5M16 7v3"/>'),
+  // kanbanMD mark "[|||]": same geometry as assets/kanbanMD.svg and kanban/icon.py
+  kanban: '<svg aria-hidden="true" focusable="false" viewBox="0 0 64 64" fill="currentColor"><path d="M7 9h14v6h-8v34h8v6H7zM57 9H43v6h8v34h-8v6h14z"/><rect x="19" y="19" width="6" height="30" rx="1.5"/><rect x="29" y="19" width="6" height="21" rx="1.5"/><rect x="39" y="19" width="6" height="12" rx="1.5"/></svg>',
   search: P('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.5-4.5"/>'),
   lanes: P('<rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/>'),
   mini: P('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M14 4v16"/>'),

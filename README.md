@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/kanbanMD.svg" width="96" alt=""></p>
+
 # kanbanMD
 
 Quadro Kanban para Windows em cima de um arquivo Markdown. O `.md` é a fonte de verdade: o que você muda no app vai para o arquivo, e o que muda no arquivo (Obsidian, VS Code, Bloco de notas) aparece no app.
