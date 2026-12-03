@@ -94,10 +94,14 @@ function findCard(id) {
   }
   return null;
 }
-const completeColIdx = () => {
+/* The done column: the one marked **Complete** in the file; otherwise, if the
+   "last column is done" option is on (default), the last column; otherwise none (-1). */
+function doneColIdx() {
   const i = S.board.columns.findIndex(c => c.complete);
-  return i >= 0 ? i : S.board.columns.length - 1;
-};
+  if (i >= 0) return i;
+  return S.cfg?.last_col_done !== false ? S.board.columns.length - 1 : -1;
+}
+const isDoneCol = (i) => i >= 0 && i === doneColIdx();
 function allTags() {
   const count = new Map();
   for (const col of S.board.columns) for (const c of col.cards) for (const t of tagsOf(c.title)) {
@@ -325,7 +329,7 @@ function renderBoard() {
     const col = S.board.columns[ci];
     const n = col.cards.filter(matches).length;
     h += `<div class="col-head" data-col="${ci}">
-      ${col.complete ? `<span class="col-done-mark" title="Coluna de concluídos">${icon('check')}<span class="sr-only">Coluna de concluídos:</span></span>` : ''}
+      ${isDoneCol(ci) ? `<span class="col-done-mark" title="Coluna de concluídos">${icon('check')}<span class="sr-only">Coluna de concluídos:</span></span>` : ''}
       <h2 class="col-title" data-act="rename-col">${esc(col.title)}<span class="sr-only">, ${plural(n, 'card', 'cards')}</span></h2>
       <span class="col-count" aria-hidden="true">${n}</span><span class="spacer"></span>
       ${full ? `<button type="button" class="icon-btn" data-act="col-menu" aria-haspopup="menu" aria-expanded="false" aria-label="Opções da coluna ${esc(col.title)}">${ICONS.dots}</button>` : ''}
@@ -480,17 +484,25 @@ function moveCard(id, toCol, lane, beforeId) {
     idx = same.length ? target.cards.indexOf(same[same.length - 1]) + 1 : target.cards.length;
   }
   target.cards.splice(idx, 0, card);
-  if (target.complete) card.done = true;
-  else if (S.board.columns[fromCol].complete && fromCol !== toCol) card.done = false;
+  let note = '';
+  if (isDoneCol(toCol) && !card.done) { card.done = true; note = '. Concluído'; }
+  else if (isDoneCol(fromCol) && fromCol !== toCol && card.done) { card.done = false; note = '. Reaberto'; }
   commit({ panel: S.open === id });
-  announce(`Movido para ${positionText(id)}`);
+  announce(`Movido para ${positionText(id)}${note}`);
 }
 
 function toggleDone(id) {
   const f = findCard(id);
   if (!f) return;
   const { col, ci, card, colIdx } = f;
-  const doneIdx = completeColIdx();
+  const doneIdx = doneColIdx();
+  if (doneIdx < 0) { // no done column: just tick/untick in place
+    card.done = !card.done;
+    commit({ panel: S.open === id });
+    if (!S.open) focusCard(id);
+    toast(card.done ? 'Concluído' : 'Reaberto');
+    return;
+  }
   col.cards.splice(ci, 1);
   let msg;
   if (!card.done) {
@@ -509,7 +521,7 @@ function toggleDone(id) {
 }
 
 function newCard(colIdx, lane) {
-  const card = { id: 'n' + S.idSeq++, done: !!S.board.columns[colIdx].complete, title: '', indent: '', body: [] };
+  const card = { id: 'n' + S.idSeq++, done: isDoneCol(colIdx), title: '', indent: '', body: [] };
   if (lane) setLane(card, lane);
   const col = S.board.columns[colIdx];
   const same = lane === undefined ? col.cards : col.cards.filter(c => laneOf(c) === lane);
@@ -1029,6 +1041,9 @@ function openMenu() {
     <fieldset class="m-sec"><legend>Tema</legend><div class="seg">
       ${THEMES.map(([v, l]) => `<label><input type="radio" name="m-theme" id="m-theme-${v}" value="${v}" ${theme === v ? 'checked' : ''}>${l}</label>`).join('')}
     </div></fieldset>
+    ${hasBoard ? `<div class="m-sec"><h2 class="m-label">Concluídos</h2>
+      <label class="m-row"><input type="checkbox" id="m-lastdone" data-m="lastdone" aria-describedby="m-lastdone-hint" ${S.cfg.last_col_done !== false ? 'checked' : ''}>Última coluna é a de concluídos</label>
+      <div class="m-hint" id="m-lastdone-hint">Mover um card para lá marca como feito; tirar de lá desmarca. Uma coluna marcada como de concluídos no arquivo tem prioridade.</div></div>` : ''}
     ${hasBoard ? `<div class="m-sec"><label class="m-label" for="m-lanes">Raias (tags separadas por vírgula)</label>
       <input id="m-lanes" data-m="lanes" style="width:100%" placeholder="trabalho, pessoal, estudo" value="${esc(lanes().join(', '))}" aria-describedby="m-lanes-hint">
       <div class="m-hint" id="m-lanes-hint">Cards sem nenhuma dessas tags ficam em “Outros”. Salvo no frontmatter do .md.</div>
@@ -1080,6 +1095,7 @@ $('#menu').addEventListener('change', async (e) => {
   if (m === 'mini') { await api.set_mini(t.checked); if (DEV) { S.cfg.mini = t.checked; renderAll(); } }
   if (m === 'ontop') { S.cfg.on_top = t.checked; renderChrome(); api.set_on_top(t.checked); }
   if (m === 'autostart') { S.autostart = await api.set_autostart(t.checked); t.checked = S.autostart; }
+  if (m === 'lastdone') { S.cfg.last_col_done = t.checked; api.set_config('last_col_done', t.checked); renderBoard(); announce(t.checked ? 'A última coluna marca os cards como feitos' : 'Mover para a última coluna não marca mais'); }
   if (m === 'shortcuts') { S.cfg.show_shortcuts = t.checked; api.set_config('show_shortcuts', t.checked); renderShortcuts(); }
 });
 

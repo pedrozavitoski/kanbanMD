@@ -13,6 +13,7 @@ DEFAULTS = {
     "file": None,
     "theme": "system",        # system | light | dark | ascii
     "show_shortcuts": True,   # keyboard shortcut bar at the bottom
+    "last_col_done": True,    # with no **Complete** column, the last column marks cards done
     "lanes_on": False,
     "collapsed_lanes": [],
     "mini": False,
