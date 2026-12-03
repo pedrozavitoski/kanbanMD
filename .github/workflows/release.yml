@@ -1,0 +1,42 @@
+# Builds the Windows app and publishes it as a GitHub Release when a version tag is pushed:
+#   git tag v0.1.0
+#   git push origin v0.1.0
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Create venv
+        run: python -m venv .venv
+
+      - name: Test and build (build.ps1)
+        shell: pwsh
+        run: ./build.ps1
+
+      - name: Zip the app
+        shell: pwsh
+        run: Compress-Archive -Path dist/kanbanMD -DestinationPath "kanbanMD-${{ github.ref_name }}-windows.zip"
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: kanbanMD-${{ github.ref_name }}-windows.zip
+          generate_release_notes: true
+          body: |
+            Baixe `kanbanMD-${{ github.ref_name }}-windows.zip`, extraia a pasta e abra `kanbanMD.exe`.
+
+            O executável não tem assinatura digital, então o Windows pode mostrar "O Windows protegeu o computador" na primeira vez: clique em **Mais informações** → **Executar assim mesmo**.

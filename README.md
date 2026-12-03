@@ -4,6 +4,23 @@
 
 Quadro Kanban para Windows em cima de um arquivo Markdown. O `.md` é a fonte de verdade: o que você muda no app vai para o arquivo, e o que muda no arquivo (Obsidian, VS Code, Bloco de notas) aparece no app.
 
+## Baixar
+
+Pegue o `.zip` da versão mais recente em [Releases](https://github.com/pedrozavitoski/kanbanMD/releases/latest), extraia a pasta onde quiser (por exemplo `%LOCALAPPDATA%\Programs\kanbanMD`) e abra `kanbanMD.exe`. Não precisa instalar Python.
+
+O executável não tem assinatura digital, então na primeira vez o Windows pode mostrar "O Windows protegeu o computador". Clique em **Mais informações** e depois em **Executar assim mesmo**.
+
+Ligue "Iniciar com o Windows" só depois de colocar a pasta no lugar definitivo, porque o registro guarda o caminho do `.exe`.
+
+## Publicar uma versão
+
+Uma tag `v*` dispara o GitHub Actions (`.github/workflows/release.yml`), que roda os testes, gera o `.exe` e cria a Release com o `.zip`:
+
+```powershell
+git tag v0.2.0
+git push origin v0.2.0
+```
+
 ## Rodar
 
 ```powershell
