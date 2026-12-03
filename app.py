@@ -229,6 +229,7 @@ class App:
         from kanban.tray import Tray
 
         autostart.migrate_legacy()
+        autostart.repair()  # folder moved since "Start with Windows" was turned on
         self.tray = Tray(self)
         self.tray.start()
         self.hotkey = GlobalHotkey(self.cfg.get("hotkey") or "Ctrl+Alt+K", self.toggle_visible)

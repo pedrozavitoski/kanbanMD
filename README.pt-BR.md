@@ -22,7 +22,7 @@ Pegue o `.zip` da versão mais recente em [Releases](https://github.com/pedrozav
 
 O executável não tem assinatura digital, então na primeira vez o Windows pode mostrar "O Windows protegeu o computador". Clique em **Mais informações** e depois em **Executar assim mesmo**.
 
-Ligue "Iniciar com o Windows" só depois de colocar a pasta no lugar definitivo, porque o registro guarda o caminho do `.exe`.
+Se você mover a pasta depois de ligar "Iniciar com o Windows", abra o app uma vez no lugar novo e ele atualiza a entrada de inicialização sozinho.
 
 ## Publicar uma versão
 
@@ -49,7 +49,7 @@ Primeira vez: `python -m venv .venv` e `.venv\Scripts\pip install -r requirement
 .\build.ps1
 ```
 
-Sai em `dist\kanbanMD\kanbanMD.exe`. Copie a pasta para onde quiser (ex.: `%LOCALAPPDATA%\Programs\kanbanMD`) antes de ligar "Iniciar com o Windows", porque o registro guarda o caminho do exe.
+Sai em `dist\kanbanMD\kanbanMD.exe`. Copie a pasta para onde quiser (ex.: `%LOCALAPPDATA%\Programs\kanbanMD`).
 
 ## Formato do arquivo
 

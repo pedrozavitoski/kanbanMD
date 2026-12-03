@@ -22,7 +22,7 @@ Get the `.zip` of the latest version from [Releases](https://github.com/pedrozav
 
 The executable isn't digitally signed, so the first time Windows may show "Windows protected your PC". Click **More info** and then **Run anyway**.
 
-Turn on "Start with Windows" only after the folder is in its final place, because the registry stores the path to the `.exe`.
+If you move the folder after turning on "Start with Windows", open the app once from the new place and it updates the startup entry by itself.
 
 ## Language
 
@@ -53,7 +53,7 @@ First time: `python -m venv .venv` and `.venv\Scripts\pip install -r requirement
 .\build.ps1
 ```
 
-The output is `dist\kanbanMD\kanbanMD.exe`. Copy the folder wherever you like (e.g. `%LOCALAPPDATA%\Programs\kanbanMD`) before turning on "Start with Windows", because the registry stores the path to the exe.
+The output is `dist\kanbanMD\kanbanMD.exe`. Copy the folder wherever you like (e.g. `%LOCALAPPDATA%\Programs\kanbanMD`).
 
 ## File format
 
