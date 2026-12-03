@@ -12,6 +12,7 @@ LEGACY_PATH = DIR.with_name("md-kanban") / "config.json"  # settings from before
 DEFAULTS = {
     "file": None,
     "theme": "system",        # system | light | dark | ascii
+    "language": "system",     # system | pt-BR | en (see kanban/i18n.py)
     "show_shortcuts": True,   # keyboard shortcut bar at the bottom
     "last_col_done": True,    # with no **Complete** column, the last column marks cards done
     "lanes_on": False,

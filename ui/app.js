@@ -53,11 +53,13 @@ const S = {
   sel: null, open: null, filter: new Set(), search: '',
   pendingExternal: null, saveTimer: null, idSeq: 1, view: 'start',
 };
-const THEMES = [['system', 'Sistema'], ['light', 'Claro'], ['dark', 'Escuro'], ['ascii', 'ASCII']];
+const THEMES = [['system', 'menu.themeSystem'], ['light', 'menu.themeLight'], ['dark', 'menu.themeDark'], ['ascii', 'menu.themeAscii']];
+const LANGUAGES = ['system', 'pt-BR', 'en'];
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+const languageName = (v) => (v === 'system' ? t('menu.languageSystem') : v === 'pt-BR' ? 'Português' : 'English');
 
 /* ================================================================ model helpers */
 const TAG_RE = /(^|[^\w#])#([\p{L}\p{N}_][\p{L}\p{N}_\-/]*)/gu;
@@ -140,7 +142,7 @@ function visibleColumns() {
   const chosen = (S.cfg.mini_columns || [])
     .map(t => S.board.columns.findIndex(c => c.title === t)).filter(i => i >= 0).slice(0, 2);
   if (chosen.length) return chosen;
-  const doing = S.board.columns.findIndex(c => /fazendo|doing|andamento/i.test(c.title));
+  const doing = S.board.columns.findIndex(c => /fazendo|doing|andamento|in progress/i.test(c.title));
   return [doing >= 0 ? doing : Math.min(1, cols.length - 1)];
 }
 function laneList() {
@@ -148,20 +150,20 @@ function laneList() {
   return [...lanes(), null];
 }
 const laneKey = (l) => (l === null ? '__outros' : l);
-const laneName = (l) => (l === null ? 'Outros' : `#${l}`);
+const laneName = (l) => (l === null ? t('common.others') : `#${l}`);
 const isCollapsed = (l) => (S.cfg.collapsed_lanes || []).includes(laneKey(l));
 
 /* Spoken description of a card, used as its accessible name. */
 function cardLabel(card) {
   const f = findCard(card.id);
-  const parts = [plainText(stripTags(card.title)) || 'Sem título'];
-  if (card.done) parts.push('concluído');
+  const parts = [plainText(stripTags(card.title)) || t('common.untitled')];
+  if (card.done) parts.push(t('card.done'));
   const ts = tagsOf(card.title);
-  if (ts.length) parts.push(`tags: ${ts.join(', ')}`);
+  if (ts.length) parts.push(t('card.tags', { list: ts.join(', ') }));
   const ck = checks(card);
-  if (ck.length) parts.push(`checklist ${ck.filter(c => c.done).length} de ${ck.length}`);
-  if (noteOf(card).trim()) parts.push('tem nota');
-  if (f) parts.push(`coluna ${S.board.columns[f.colIdx].title}`);
+  if (ck.length) parts.push(t('card.checklist', { done: ck.filter(c => c.done).length, total: ck.length }));
+  if (noteOf(card).trim()) parts.push(t('card.hasNote'));
+  if (f) parts.push(t('card.column', { name: S.board.columns[f.colIdx].title }));
   return parts.join('. ');
 }
 
@@ -224,11 +226,11 @@ function renderChrome() {
   const name = S.board ? (S.file || '').split(/[\\/]/).pop() : '';
   $('#file-name').textContent = name || 'kanbanMD';
   $('#file-name').title = S.file || '';
-  $('#board-h').textContent = name ? `Quadro ${name}` : 'Quadro';
+  $('#board-h').textContent = name ? t('chrome.boardNamed', { name }) : t('chrome.board');
   $('#btn-pin').setAttribute('aria-pressed', String(!!S.cfg.on_top));
   $('#btn-mini').setAttribute('aria-pressed', String(!!S.cfg.mini));
   $('#btn-lanes').setAttribute('aria-pressed', String(lanesOn()));
-  $('#btn-lanes').title = lanes().length ? 'Raias por tag' : 'Raias por tag (defina as raias no menu)';
+  $('#btn-lanes').title = lanes().length ? t('chrome.lanes') : t('chrome.lanesNeedSetup');
   renderShortcuts();
 }
 
@@ -241,23 +243,22 @@ function renderAll() {
 }
 
 /* ================================================================ shortcuts footer */
-const ARROWS = '<span aria-hidden="true">↑↓←→</span><span class="sr-only">setas</span>';
-const LR = '<span aria-hidden="true">←→</span><span class="sr-only">esquerda ou direita</span>';
-const UD = '<span aria-hidden="true">↑↓</span><span class="sr-only">cima ou baixo</span>';
+const keyGlyph = (glyph, key) => `<span aria-hidden="true">${glyph}</span><span class="sr-only">${esc(t(key))}</span>`;
 function renderShortcuts() {
   const foot = $('#shortcuts');
   if (!S.cfg || S.cfg.show_shortcuts === false) { foot.hidden = true; return; }
   const hk = esc(S.cfg.hotkey || 'Ctrl+Alt+K');
   let items;
   if (S.view !== 'board') {
-    items = [['Tab', 'navegar'], ['Enter', 'ativar'], [hk, 'mostrar ou esconder o app']];
+    items = [['Tab', 'navigate'], ['Enter', 'activate'], [hk, 'toggleApp']];
   } else if (S.open) {
-    items = [['Esc', 'fechar editor'], ['Tab', 'próximo campo'], ['Enter', 'adicionar tag ou item'], [hk, 'mostrar ou esconder']];
+    items = [['Esc', 'closeEditor'], ['Tab', 'nextField'], ['Enter', 'addTagOrItem'], [hk, 'toggle']];
   } else {
-    items = [['N', 'novo card'], ['/', 'buscar'], [ARROWS, 'navegar'], ['Enter', 'abrir'], ['X', 'concluir'], ['Del', 'excluir'],
-      [`Ctrl+${LR}`, 'mover de coluna'], [`Ctrl+${UD}`, 'reordenar'], [hk, 'mostrar ou esconder']];
+    items = [['N', 'newCard'], ['/', 'search'], [keyGlyph('↑↓←→', 'shortcuts.arrows'), 'navigate'], ['Enter', 'open'], ['X', 'complete'],
+      ['Del', 'delete'], [`Ctrl+${keyGlyph('←→', 'shortcuts.leftRight')}`, 'moveColumn'],
+      [`Ctrl+${keyGlyph('↑↓', 'shortcuts.upDown')}`, 'reorder'], [hk, 'toggle']];
   }
-  foot.innerHTML = `<ul>${items.map(([k, d]) => `<li><kbd>${k}</kbd> ${d}</li>`).join('')}</ul>`;
+  foot.innerHTML = `<ul>${items.map(([k, d]) => `<li><kbd>${k}</kbd> ${esc(t(`shortcuts.${d}`))}</li>`).join('')}</ul>`;
   foot.hidden = false;
 }
 
@@ -269,10 +270,10 @@ function renderFilterbar() {
   if (!tags.length) return;
   const active = S.filter.size > 0;
   const focusedTag = document.activeElement?.closest?.('#filterbar [data-tag]')?.dataset.tag;
-  fb.innerHTML = `<span class="lbl" aria-hidden="true">Tags</span>` + tags.map(t => {
-    const on = S.filter.has(norm(t));
-    return `<button type="button" class="chip ${!on && active ? 'off' : ''}" aria-pressed="${on}" style="--tag:${esc(tagColor(t))}" data-tag="${esc(t)}"><span class="sr-only">Filtrar por </span>#${esc(t)}</button>`;
-  }).join('') + (active ? `<button type="button" class="link" data-clear style="font-size:12px;margin-left:4px">Limpar filtro</button>` : '');
+  fb.innerHTML = `<span class="lbl" aria-hidden="true">${esc(t('filter.label'))}</span>` + tags.map(tag => {
+    const on = S.filter.has(norm(tag));
+    return `<button type="button" class="chip ${!on && active ? 'off' : ''}" aria-pressed="${on}" style="--tag:${esc(tagColor(tag))}" data-tag="${esc(tag)}"><span class="sr-only">${esc(t('filter.filterBy'))}</span>#${esc(tag)}</button>`;
+  }).join('') + (active ? `<button type="button" class="link" data-clear style="font-size:12px;margin-left:4px">${esc(t('filter.clear'))}</button>` : '');
   if (focusedTag) [...fb.querySelectorAll('[data-tag]')].find(b => b.dataset.tag === focusedTag)?.focus();
 }
 $('#filterbar').addEventListener('click', (e) => {
@@ -285,7 +286,7 @@ $('#filterbar').addEventListener('click', (e) => {
   renderFilterbar();
   renderBoard();
   if (!S.filter.size) $('#filterbar [data-tag]')?.focus();
-  announce(`${plural(visibleCount(), 'card visível', 'cards visíveis')}`);
+  announce(t('filter.visible', { count: visibleCount() }));
 });
 
 /* ================================================================ board */
@@ -300,16 +301,16 @@ function cardHtml(card, tabbable) {
   const meta = [
     ...ts.map(t => chip(t)),
     ck.length ? `<span class="c-count ${doneN === ck.length ? 'full' : ''}">${icon('checklist')}${doneN}/${ck.length}</span>` : '',
-    noteOf(card).trim() ? `<span class="c-count" title="Tem nota">${icon('note')}</span>` : '',
+    noteOf(card).trim() ? `<span class="c-count" title="${esc(t('card.noteTitle'))}">${icon('note')}</span>` : '',
   ].join('');
   const cls = ['card', card.done && 'done', S.sel === card.id && 'selected'].filter(Boolean).join(' ');
-  const title = plainText(stripTags(card.title)) || 'Sem título';
+  const title = plainText(stripTags(card.title)) || t('common.untitled');
   return `<li class="${cls}" draggable="true" data-id="${card.id}">
     <button type="button" class="chk" role="checkbox" aria-checked="${!!card.done}" tabindex="-1" data-act="toggle"
-      aria-label="Concluído: ${esc(title)}">${ICONS.check}</button>
+      aria-label="${esc(t('card.completeLabel', { title }))}">${ICONS.check}</button>
     <div class="c-open" role="button" tabindex="${tabbable ? 0 : -1}" data-id="${card.id}"
       aria-label="${esc(cardLabel(card))}" aria-describedby="card-hint">
-      <span class="c-title" aria-hidden="true">${inlineMd(stripTags(card.title)) || '<span style="color:var(--muted)">Sem título</span>'}</span>
+      <span class="c-title" aria-hidden="true">${inlineMd(stripTags(card.title)) || `<span style="color:var(--muted)">${esc(t('common.untitled'))}</span>`}</span>
       <span class="c-meta" aria-hidden="true">${meta}</span>
     </div></li>`;
 }
@@ -329,32 +330,32 @@ function renderBoard() {
     const col = S.board.columns[ci];
     const n = col.cards.filter(matches).length;
     h += `<div class="col-head" data-col="${ci}">
-      ${isDoneCol(ci) ? `<span class="col-done-mark" title="Coluna de concluídos">${icon('check')}<span class="sr-only">Coluna de concluídos:</span></span>` : ''}
-      <h2 class="col-title" data-act="rename-col">${esc(col.title)}<span class="sr-only">, ${plural(n, 'card', 'cards')}</span></h2>
+      ${isDoneCol(ci) ? `<span class="col-done-mark" title="${esc(t('board.doneColumn'))}">${icon('check')}<span class="sr-only">${esc(t('board.doneColumnSr'))}</span></span>` : ''}
+      <h2 class="col-title" data-act="rename-col">${esc(col.title)}<span class="sr-only">, ${esc(t('common.cards', { count: n }))}</span></h2>
       <span class="col-count" aria-hidden="true">${n}</span><span class="spacer"></span>
-      ${full ? `<button type="button" class="icon-btn" data-act="col-menu" aria-haspopup="menu" aria-expanded="false" aria-label="Opções da coluna ${esc(col.title)}">${ICONS.dots}</button>` : ''}
+      ${full ? `<button type="button" class="icon-btn" data-act="col-menu" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(t('board.columnOptions', { name: col.title }))}">${ICONS.dots}</button>` : ''}
     </div>`;
   }
-  if (full) h += `<div class="col-head"><button type="button" class="icon-btn add-col" data-act="add-col" title="Nova coluna" aria-label="Nova coluna">${ICONS.plus}</button></div>`;
+  if (full) h += `<div class="col-head"><button type="button" class="icon-btn add-col" data-act="add-col" title="${esc(t('board.newColumn'))}" aria-label="${esc(t('board.newColumn'))}">${ICONS.plus}</button></div>`;
 
   for (const lane of laneList()) {
     if (lane !== undefined) {
       const n = cols.reduce((a, ci) => a + cardsIn(ci, lane).length, 0);
-      h += `<h2 class="sr-only">Raia ${esc(laneName(lane))}</h2>
+      h += `<h2 class="sr-only">${esc(t('board.lane', { name: laneName(lane) }))}</h2>
         <button type="button" class="lane-head" aria-expanded="${!isCollapsed(lane)}" data-lane-toggle="${esc(laneKey(lane))}">
-        ${icon('chevron')}<span>${lane === null ? 'Outros' : '#' + esc(lane)}</span> <span class="col-count">${n}<span class="sr-only"> cards. ${isCollapsed(lane) ? 'Recolhida' : 'Expandida'}</span></span></button>`;
+        ${icon('chevron')}<span>${esc(laneName(lane))}</span> <span class="col-count">${n}<span class="sr-only">${esc(t(isCollapsed(lane) ? 'board.laneCollapsed' : 'board.laneExpanded'))}</span></span></button>`;
       if (isCollapsed(lane)) continue;
     }
     for (const ci of cols) {
       const cards = cardsIn(ci, lane);
-      const where = S.board.columns[ci].title + (lane !== undefined ? `, raia ${laneName(lane)}` : '');
+      const where = S.board.columns[ci].title + (lane !== undefined ? t('board.laneIn', { name: laneName(lane) }) : '');
       h += `<ul class="cell ${cards.length ? '' : 'empty'}" data-col="${ci}" data-lane="${lane === undefined ? '' : esc(laneKey(lane))}" aria-label="${esc(where)}">
         ${cards.map(c => cardHtml(c, c.id === tabId)).join('')}
-        <li><button type="button" class="add-card" data-act="add-card" tabindex="-1">${icon('plus')}Adicionar card<span class="sr-only"> em ${esc(where)}</span></button></li></ul>`;
+        <li><button type="button" class="add-card" data-act="add-card" tabindex="-1">${icon('plus')}${esc(t('board.addCard'))}<span class="sr-only">${esc(t('board.addCardIn', { where }))}</span></button></li></ul>`;
     }
     if (full) h += '<div></div>';
   }
-  if (!visibleCount() && (S.search || S.filter.size)) h += `<p class="m-hint" style="grid-column:1/-1">Nenhum card corresponde ao filtro.</p>`;
+  if (!visibleCount() && (S.search || S.filter.size)) h += `<p class="m-hint" style="grid-column:1/-1">${esc(t('filter.noMatch'))}</p>`;
   board.innerHTML = h;
   if (focusInBoard && focusedOpen && S.sel) focusCard(S.sel, false);
 }
@@ -458,8 +459,8 @@ async function save() {
   S.saveTimer = null;
   try {
     const r = await api.save(S.board);
-    if (!r.ok) toast('Não foi possível salvar: ' + r.error, 5000);
-  } catch (err) { toast('Não foi possível salvar: ' + err.message, 5000); }
+    if (!r.ok) toast(t('actions.saveFailed', { error: r.error }), 5000);
+  } catch (err) { toast(t('actions.saveFailed', { error: err.message }), 5000); }
 }
 
 function positionText(id) {
@@ -467,7 +468,8 @@ function positionText(id) {
   if (!f) return '';
   const lane = lanesOn() ? laneOf(f.card) : undefined;
   const ids = cardsIn(f.colIdx, lane).map(c => c.id);
-  return `${f.col.title}${lane !== undefined ? `, raia ${laneName(lane)}` : ''}, posição ${ids.indexOf(id) + 1} de ${ids.length}`;
+  return t('actions.position', { column: f.col.title, lane: lane !== undefined ? t('board.laneIn', { name: laneName(lane) }) : '',
+    pos: ids.indexOf(id) + 1, total: ids.length });
 }
 
 function moveCard(id, toCol, lane, beforeId) {
@@ -484,11 +486,11 @@ function moveCard(id, toCol, lane, beforeId) {
     idx = same.length ? target.cards.indexOf(same[same.length - 1]) + 1 : target.cards.length;
   }
   target.cards.splice(idx, 0, card);
-  let note = '';
-  if (isDoneCol(toCol) && !card.done) { card.done = true; note = '. Concluído'; }
-  else if (isDoneCol(fromCol) && fromCol !== toCol && card.done) { card.done = false; note = '. Reaberto'; }
+  let msg = 'actions.movedTo';
+  if (isDoneCol(toCol) && !card.done) { card.done = true; msg = 'actions.movedToDone'; }
+  else if (isDoneCol(fromCol) && fromCol !== toCol && card.done) { card.done = false; msg = 'actions.movedToReopened'; }
   commit({ panel: S.open === id });
-  announce(`Movido para ${positionText(id)}${note}`);
+  announce(t(msg, { where: positionText(id) }));
 }
 
 function toggleDone(id) {
@@ -500,7 +502,7 @@ function toggleDone(id) {
     card.done = !card.done;
     commit({ panel: S.open === id });
     if (!S.open) focusCard(id);
-    toast(card.done ? 'Concluído' : 'Reaberto');
+    toast(t(card.done ? 'actions.done' : 'actions.reopened'));
     return;
   }
   col.cards.splice(ci, 1);
@@ -508,11 +510,11 @@ function toggleDone(id) {
   if (!card.done) {
     card.done = true;
     S.board.columns[doneIdx].cards.unshift(card);
-    msg = colIdx !== doneIdx ? `Concluído e movido para ${S.board.columns[doneIdx].title}` : 'Concluído';
+    msg = colIdx !== doneIdx ? t('actions.doneAndMoved', { column: S.board.columns[doneIdx].title }) : t('actions.done');
   } else {
     card.done = false;
-    if (colIdx === doneIdx && doneIdx !== 0) { S.board.columns[0].cards.push(card); msg = `Reaberto e movido para ${S.board.columns[0].title}`; }
-    else { col.cards.splice(ci, 0, card); msg = 'Reaberto'; }
+    if (colIdx === doneIdx && doneIdx !== 0) { S.board.columns[0].cards.push(card); msg = t('actions.reopenedAndMoved', { column: S.board.columns[0].title }); }
+    else { col.cards.splice(ci, 0, card); msg = t('actions.reopened'); }
   }
   const hadFocus = document.activeElement?.closest?.(`[data-id="${id}"]`);
   commit({ panel: S.open === id });
@@ -537,14 +539,14 @@ function newCard(colIdx, lane) {
 function deleteCard(id) {
   const f = findCard(id);
   if (!f) return;
-  const name = plainText(stripTags(f.card.title)) || 'Card';
+  const name = plainText(stripTags(f.card.title)) || t('actions.deletedFallback');
   const next = f.col.cards[f.ci + 1]?.id || f.col.cards[f.ci - 1]?.id || null;
   f.col.cards.splice(f.ci, 1);
   S.sel = next;
   closePanel(true);
   commit();
   if (next) focusCard(next); else $('#board-wrap').focus();
-  toast(`“${name}” excluído`);
+  toast(t('actions.deleted', { name }));
 }
 
 function archiveCard(id) {
@@ -558,11 +560,11 @@ function archiveCard(id) {
   closePanel(true);
   commit();
   if (next) focusCard(next); else $('#board-wrap').focus();
-  toast('Card arquivado');
+  toast(t('actions.archived'));
 }
 
 function addColumn() {
-  S.board.columns.push({ title: 'Nova coluna', complete: false, extra: [], cards: [] });
+  S.board.columns.push({ title: t('columns.new'), complete: false, extra: [], cards: [] });
   commit();
   renameColumn(S.board.columns.length - 1);
 }
@@ -572,7 +574,7 @@ function renameColumn(ci) {
   const title = head?.querySelector('.col-title');
   if (!title) return;
   const input = Object.assign(document.createElement('input'), { className: 'col-title-input', value: S.board.columns[ci].title });
-  input.setAttribute('aria-label', 'Nome da coluna');
+  input.setAttribute('aria-label', t('board.columnName'));
   title.replaceWith(input);
   input.focus();
   input.select();
@@ -589,7 +591,7 @@ function renameColumn(ci) {
         api.set_config('mini_columns', S.cfg.mini_columns);
       }
       commit({ panel: true });
-      announce(`Coluna renomeada para ${v}`);
+      announce(t('columnMenu.renamed', { name: v }));
     } else renderBoard();
     $(`.col-head[data-col="${ci}"] [data-act="col-menu"]`)?.focus();
   };
@@ -603,12 +605,12 @@ function renameColumn(ci) {
 function columnMenu(ci, anchor) {
   const col = S.board.columns[ci];
   const last = S.board.columns.length - 1;
-  openPopover(anchor, `Opções da coluna ${col.title}`, [
-    ['rename', 'edit', 'Renomear'],
-    ci > 0 && ['left', 'left', 'Mover para a esquerda'],
-    ci < last && ['right', 'right', 'Mover para a direita'],
-    ['complete', 'check', `${col.complete ? 'Deixar de ser' : 'Marcar como'} coluna de concluídos`],
-    ['delete', 'trash', `Excluir coluna${col.cards.length ? ` e ${plural(col.cards.length, 'card', 'cards')}` : ''}`, 'danger'],
+  openPopover(anchor, t('board.columnOptions', { name: col.title }), [
+    ['rename', 'edit', t('columnMenu.rename')],
+    ci > 0 && ['left', 'left', t('columnMenu.moveLeft')],
+    ci < last && ['right', 'right', t('columnMenu.moveRight')],
+    ['complete', 'check', t(col.complete ? 'columnMenu.unmarkDone' : 'columnMenu.markDone')],
+    ['delete', 'trash', col.cards.length ? t('columnMenu.deleteWithCards', { count: col.cards.length }) : t('columnMenu.delete'), 'danger'],
   ].filter(Boolean), (a) => {
     const cols = S.board.columns;
     if (a === 'rename') return renameColumn(ci);
@@ -617,21 +619,21 @@ function columnMenu(ci, anchor) {
       const j = a === 'left' ? ci - 1 : ci + 1;
       [cols[ci], cols[j]] = [cols[j], cols[ci]];
       focusCol = j;
-      announce(`Coluna ${col.title} movida para a ${a === 'left' ? 'esquerda' : 'direita'}`);
+      announce(t(a === 'left' ? 'columnMenu.movedLeft' : 'columnMenu.movedRight', { name: col.title }));
     }
     if (a === 'complete') {
       const was = col.complete;
       cols.forEach(c => { c.complete = false; });
       col.complete = !was;
-      announce(col.complete ? `${col.title} agora é a coluna de concluídos` : `${col.title} deixou de ser a coluna de concluídos`);
+      announce(t(col.complete ? 'columnMenu.nowDone' : 'columnMenu.noLongerDone', { name: col.title }));
     }
     if (a === 'delete') {
-      if (cols.length === 1) return toast('O quadro precisa de pelo menos uma coluna.');
-      if (col.cards.length && !confirm(`Excluir a coluna “${col.title}” e seus ${col.cards.length} card(s)? Isso altera o arquivo .md.`)) return;
+      if (cols.length === 1) return toast(t('columnMenu.needOne'));
+      if (col.cards.length && !confirm(t('columnMenu.confirmDelete', { name: col.title, count: col.cards.length }))) return;
       cols.splice(ci, 1);
       if (S.open && !findCard(S.open)) closePanel(true);
       focusCol = Math.max(0, ci - 1);
-      toast(`Coluna “${col.title}” excluída`);
+      toast(t('columnMenu.deleted', { name: col.title }));
     }
     commit({ panel: true });
     $(`.col-head[data-col="${focusCol}"] [data-act="col-menu"]`)?.focus();
@@ -713,14 +715,14 @@ function closePanel(skipCleanup = false) {
       f.col.cards.splice(f.ci, 1);
       if (S.sel === id) S.sel = null;
       commit();
-      announce('Card vazio descartado');
+      announce(t('actions.emptyDiscarded'));
     }
   }
   if (S.pendingExternal) {
     const b = S.pendingExternal;
     S.pendingExternal = null;
     loadBoard(b, { keepSelection: false });
-    toast('Quadro atualizado com as mudanças do arquivo.');
+    toast(t('actions.boardUpdated'));
     return;
   }
   renderBoard();
@@ -744,59 +746,59 @@ function renderPanel() {
   const ck = checks(card);
   const doneN = ck.filter(c => c.done).length;
   const laneOpts = lanes().length
-    ? `<div><label class="p-label" for="p-lane">Raia</label><select id="p-lane" data-f="lane">
-        <option value="">Outros</option>${lanes().map(l => `<option ${norm(laneOf(card) || '') === norm(l) ? 'selected' : ''} value="${esc(l)}">#${esc(l)}</option>`).join('')}
+    ? `<div><label class="p-label" for="p-lane">${esc(t('panel.lane'))}</label><select id="p-lane" data-f="lane">
+        <option value="">${esc(t('common.others'))}</option>${lanes().map(l => `<option ${norm(laneOf(card) || '') === norm(l) ? 'selected' : ''} value="${esc(l)}">#${esc(l)}</option>`).join('')}
       </select></div>` : '';
   panel.hidden = false;
   panel.innerHTML = `
-    <h2 id="panel-h" class="sr-only">Editor do card</h2>
+    <h2 id="panel-h" class="sr-only">${esc(t('panel.heading'))}</h2>
     <div class="p-head">
-      <button type="button" class="chk" role="checkbox" aria-checked="${!!card.done}" data-p="toggle" aria-label="Concluído">${ICONS.check}</button>
+      <button type="button" class="chk" role="checkbox" aria-checked="${!!card.done}" data-p="toggle" aria-label="${esc(t('panel.done'))}">${ICONS.check}</button>
       <span class="where">${esc(S.board.columns[colIdx].title)}${laneOf(card) ? ' · #' + esc(laneOf(card)) : ''}</span>
-      <button type="button" class="icon-btn" data-p="close" title="Fechar (Esc)" aria-label="Fechar editor">${ICONS.x}</button>
+      <button type="button" class="icon-btn" data-p="close" title="${esc(t('panel.closeTitle'))}" aria-label="${esc(t('panel.close'))}">${ICONS.x}</button>
     </div>
     <div>
-      <label for="p-title" class="sr-only">Título do card</label>
-      <textarea id="p-title" class="p-title" rows="1" data-f="title" placeholder="Título do card">${esc(stripTags(card.title))}</textarea>
+      <label for="p-title" class="sr-only">${esc(t('panel.title'))}</label>
+      <textarea id="p-title" class="p-title" rows="1" data-f="title" placeholder="${esc(t('panel.title'))}">${esc(stripTags(card.title))}</textarea>
     </div>
     <div role="group" aria-labelledby="p-tags-h">
-      <h3 id="p-tags-h" class="p-label">Tags</h3>
+      <h3 id="p-tags-h" class="p-label">${esc(t('panel.tags'))}</h3>
       <div class="p-tags">
-        ${tags.map(t => chip(t, `<button type="button" class="x" data-p="rm-tag" data-tag="${esc(t)}" aria-label="Remover tag ${esc(t)}">${ICONS.x}</button>`)).join('')}
-        <label for="p-tag" class="sr-only">Adicionar tag</label>
-        <input id="p-tag" data-f="tag" list="tag-list" placeholder="+ tag" spellcheck="false" aria-describedby="p-tag-hint">
-        <span id="p-tag-hint" class="sr-only">Digite e pressione Enter</span>
-        <datalist id="tag-list">${allTags().filter(t => !tags.some(x => norm(x) === norm(t))).map(t => `<option value="${esc(t)}">`).join('')}</datalist>
+        ${tags.map(tag => chip(tag, `<button type="button" class="x" data-p="rm-tag" data-tag="${esc(tag)}" aria-label="${esc(t('panel.removeTag', { tag }))}">${ICONS.x}</button>`)).join('')}
+        <label for="p-tag" class="sr-only">${esc(t('panel.addTag'))}</label>
+        <input id="p-tag" data-f="tag" list="tag-list" placeholder="${esc(t('panel.tagPlaceholder'))}" spellcheck="false" aria-describedby="p-tag-hint">
+        <span id="p-tag-hint" class="sr-only">${esc(t('panel.tagHint'))}</span>
+        <datalist id="tag-list">${allTags().filter(tag => !tags.some(x => norm(x) === norm(tag))).map(tag => `<option value="${esc(tag)}">`).join('')}</datalist>
       </div>
     </div>
     <div>
-      <label class="p-label" for="p-note">Nota</label>
-      <textarea id="p-note" class="p-note" data-f="note" placeholder="Detalhes, links, contexto…">${esc(noteOf(card))}</textarea>
+      <label class="p-label" for="p-note">${esc(t('panel.note'))}</label>
+      <textarea id="p-note" class="p-note" data-f="note" placeholder="${esc(t('panel.notePlaceholder'))}">${esc(noteOf(card))}</textarea>
     </div>
     <div role="group" aria-labelledby="p-ck-h">
-      <h3 id="p-ck-h" class="p-label">Checklist${ck.length ? `<span>, ${doneN} de ${ck.length} concluídos</span>` : ''}</h3>
+      <h3 id="p-ck-h" class="p-label">${esc(t('panel.checklist'))}${ck.length ? `<span>${esc(t('panel.checklistProgress', { done: doneN, total: ck.length }))}</span>` : ''}</h3>
       ${ck.length ? `<div class="progress" aria-hidden="true"><div style="width:${Math.round(doneN / ck.length * 100)}%"></div></div>` : ''}
       <ul class="checklist">
-        ${ck.map((c, i) => `<li class="ck-row ${c.done ? 'done' : ''}" data-i="${i}">
-          <button type="button" class="chk" role="checkbox" aria-checked="${!!c.done}" data-p="ck-toggle" aria-label="${esc(c.text || `Item ${i + 1}`)}">${ICONS.check}</button>
-          <input type="text" data-f="ck-text" value="${esc(c.text)}" aria-label="Texto do item ${i + 1}">
-          <button type="button" class="icon-btn" data-p="ck-up" aria-label="Subir ${esc(c.text || `item ${i + 1}`)}">${ICONS.up}</button>
-          <button type="button" class="icon-btn" data-p="ck-down" aria-label="Descer ${esc(c.text || `item ${i + 1}`)}">${ICONS.down}</button>
-          <button type="button" class="icon-btn" data-p="ck-del" aria-label="Remover ${esc(c.text || `item ${i + 1}`)}">${ICONS.x}</button>
-        </li>`).join('')}
+        ${ck.map((c, i) => { const name = c.text || t('panel.item', { n: i + 1 }); return `<li class="ck-row ${c.done ? 'done' : ''}" data-i="${i}">
+          <button type="button" class="chk" role="checkbox" aria-checked="${!!c.done}" data-p="ck-toggle" aria-label="${esc(name)}">${ICONS.check}</button>
+          <input type="text" data-f="ck-text" value="${esc(c.text)}" aria-label="${esc(t('panel.itemText', { n: i + 1 }))}">
+          <button type="button" class="icon-btn" data-p="ck-up" aria-label="${esc(t('panel.moveUp', { name }))}">${ICONS.up}</button>
+          <button type="button" class="icon-btn" data-p="ck-down" aria-label="${esc(t('panel.moveDown', { name }))}">${ICONS.down}</button>
+          <button type="button" class="icon-btn" data-p="ck-del" aria-label="${esc(t('panel.remove', { name }))}">${ICONS.x}</button>
+        </li>`; }).join('')}
       </ul>
-      <label for="p-ck-add" class="sr-only">Novo item da checklist</label>
-      <input id="p-ck-add" class="ck-add" data-f="ck-add" placeholder="+ Adicionar item (Enter)">
+      <label for="p-ck-add" class="sr-only">${esc(t('panel.newItem'))}</label>
+      <input id="p-ck-add" class="ck-add" data-f="ck-add" placeholder="${esc(t('panel.newItemPlaceholder'))}">
     </div>
     <div class="p-grid">
-      <div><label class="p-label" for="p-col">Coluna</label><select id="p-col" data-f="col">
+      <div><label class="p-label" for="p-col">${esc(t('panel.column'))}</label><select id="p-col" data-f="col">
         ${S.board.columns.map((c, i) => `<option value="${i}" ${i === colIdx ? 'selected' : ''}>${esc(c.title)}</option>`).join('')}
       </select></div>
       ${laneOpts}
     </div>
     <div class="p-actions">
-      <button type="button" class="btn" data-p="archive">${icon('archive')}Arquivar</button>
-      <button type="button" class="btn danger" data-p="delete">${icon('trash')}Excluir</button>
+      <button type="button" class="btn" data-p="archive">${icon('archive')}${esc(t('panel.archive'))}</button>
+      <button type="button" class="btn danger" data-p="delete">${icon('trash')}${esc(t('panel.delete'))}</button>
     </div>`;
   autosize($('.p-title', panel));
   if (restore) {
@@ -848,7 +850,7 @@ $('#panel').addEventListener('change', (e) => {
   } else if (field === 'lane') {
     const lane = e.target.value || null;
     if (lanesOn()) moveCard(f.card.id, f.colIdx, lane, null);
-    else { setLane(f.card, lane); commit(); announce(`Raia ${laneName(lane)}`); }
+    else { setLane(f.card, lane); commit(); announce(t('panel.laneSet', { name: laneName(lane) })); }
     renderPanel();
   }
 });
@@ -861,7 +863,7 @@ $('#panel').addEventListener('keydown', (e) => {
   if (field === 'tag') {
     e.preventDefault();
     const v = e.target.value.trim().replace(/^#+/, '').replace(/\s+/g, '-');
-    if (v) { f.card.title = addTag(f.card.title, v); commit({ panel: true }); $('#p-tag')?.focus(); announce(`Tag ${v} adicionada`); }
+    if (v) { f.card.title = addTag(f.card.title, v); commit({ panel: true }); $('#p-tag')?.focus(); announce(t('panel.tagAdded', { tag: v })); }
   }
   if (field === 'ck-add') {
     e.preventDefault();
@@ -870,7 +872,7 @@ $('#panel').addEventListener('keydown', (e) => {
       setChecks(f.card, [...checks(f.card), { type: 'check', done: false, text: v }]);
       commit({ panel: true });
       $('#p-ck-add')?.focus();
-      announce(`Item ${v} adicionado`);
+      announce(t('panel.itemAdded', { name: v }));
     }
   }
   if (field === 'ck-text') { e.preventDefault(); $('#p-ck-add')?.focus(); }
@@ -887,18 +889,18 @@ $('#panel').addEventListener('click', (e) => {
   const i = row ? +row.dataset.i : -1;
   if (a === 'close') return closePanel();
   if (a === 'toggle') { toggleDone(card.id); return; }
-  if (a === 'rm-tag') { card.title = removeTag(card.title, b.dataset.tag); announce(`Tag ${b.dataset.tag} removida`); }
-  if (a === 'ck-toggle') { list[i].done = !list[i].done; announce(list[i].done ? 'Item marcado' : 'Item desmarcado'); }
-  if (a === 'ck-del') { announce(`Item ${list[i].text} removido`); list.splice(i, 1); }
-  if (a === 'ck-up' && i > 0) { [list[i - 1], list[i]] = [list[i], list[i - 1]]; row.dataset.i = i - 1; announce(`Posição ${i} de ${list.length}`); }
-  if (a === 'ck-down' && i < list.length - 1) { [list[i + 1], list[i]] = [list[i], list[i + 1]]; row.dataset.i = i + 1; announce(`Posição ${i + 2} de ${list.length}`); }
+  if (a === 'rm-tag') { card.title = removeTag(card.title, b.dataset.tag); announce(t('panel.tagRemoved', { tag: b.dataset.tag })); }
+  if (a === 'ck-toggle') { list[i].done = !list[i].done; announce(t(list[i].done ? 'panel.itemChecked' : 'panel.itemUnchecked')); }
+  if (a === 'ck-del') { announce(t('panel.itemRemoved', { name: list[i].text })); list.splice(i, 1); }
+  if (a === 'ck-up' && i > 0) { [list[i - 1], list[i]] = [list[i], list[i - 1]]; row.dataset.i = i - 1; announce(t('panel.itemPosition', { pos: i, total: list.length })); }
+  if (a === 'ck-down' && i < list.length - 1) { [list[i + 1], list[i]] = [list[i], list[i + 1]]; row.dataset.i = i + 1; announce(t('panel.itemPosition', { pos: i + 2, total: list.length })); }
   if (a.startsWith('ck-')) setChecks(card, list);
   if (a === 'archive') return archiveCard(card.id);
   if (a === 'delete') {
     if (b.dataset.confirm) return deleteCard(card.id);
     b.dataset.confirm = '1';
-    b.innerHTML = `${icon('trash')}Confirmar exclusão`;
-    announce('Pressione de novo para confirmar a exclusão');
+    b.innerHTML = `${icon('trash')}${esc(t('panel.confirmDelete'))}`;
+    announce(t('panel.pressAgain'));
     return;
   }
   commit({ panel: true });
@@ -925,7 +927,7 @@ function navigate(key) {
   grid.forEach((ids, ci) => { const k = ids.indexOf(S.sel); if (k >= 0) { c = ci; r = k; } });
   if (c < 0) {
     const first = grid.findIndex(g => g.length);
-    if (first >= 0) selectAndReveal(grid[first][0]); else announce('Nenhum card visível');
+    if (first >= 0) selectAndReveal(grid[first][0]); else announce(t('actions.noVisibleCards'));
     return;
   }
   if (key === 'ArrowUp') r = Math.max(0, r - 1);
@@ -934,7 +936,7 @@ function navigate(key) {
     const d = key === 'ArrowLeft' ? -1 : 1;
     let nc = c + d;
     while (nc >= 0 && nc < cols.length && !grid[nc].length) nc += d;
-    if (nc < 0 || nc >= cols.length) { announce(d < 0 ? 'Primeira coluna' : 'Última coluna'); return; }
+    if (nc < 0 || nc >= cols.length) { announce(t(d < 0 ? 'actions.firstColumn' : 'actions.lastColumn')); return; }
     c = nc; r = Math.min(r, grid[c].length - 1);
   }
   selectAndReveal(grid[c][r]);
@@ -947,18 +949,18 @@ function moveByKeys(key) {
   const lane = lanesOn() ? laneOf(f.card) : undefined;
   if (key === 'ArrowLeft' || key === 'ArrowRight') {
     const target = cols[pos + (key === 'ArrowLeft' ? -1 : 1)];
-    if (target === undefined) { announce(key === 'ArrowLeft' ? 'Já está na primeira coluna' : 'Já está na última coluna'); return; }
+    if (target === undefined) { announce(t(key === 'ArrowLeft' ? 'actions.alreadyFirstColumn' : 'actions.alreadyLastColumn')); return; }
     moveCard(f.card.id, target, lane, null);
   } else {
     const ids = cardsIn(f.colIdx, lane).map(c => c.id);
     const k = ids.indexOf(f.card.id);
     const other = ids[k + (key === 'ArrowUp' ? -1 : 1)];
-    if (!other) { announce(key === 'ArrowUp' ? 'Já é o primeiro' : 'Já é o último'); return; }
+    if (!other) { announce(t(key === 'ArrowUp' ? 'actions.alreadyFirst' : 'actions.alreadyLast')); return; }
     const cards = f.col.cards;
     const a = cards.indexOf(f.card), b = cards.findIndex(c => c.id === other);
     [cards[a], cards[b]] = [cards[b], cards[a]];
     commit({ panel: S.open === f.card.id });
-    announce(`Posição ${positionText(f.card.id)}`);
+    announce(t('actions.positionOnly', { where: positionText(f.card.id) }));
   }
   selectAndReveal(f.card.id);
 }
@@ -995,9 +997,9 @@ document.addEventListener('keydown', (e) => {
     pendingDelete = S.sel;
     clearTimeout(pendingDeleteTimer);
     pendingDeleteTimer = setTimeout(() => { pendingDelete = null; }, 3000);
-    const name = plainText(stripTags(findCard(S.sel).card.title)) || 'card sem título';
-    toast(`Pressione Delete de novo para excluir “${name}”`, 3000);
-    announce(`Pressione Delete de novo para excluir ${name}`);
+    const name = plainText(stripTags(findCard(S.sel).card.title)) || t('actions.untitledCard');
+    toast(t('actions.deletePrompt', { name }), 3000);
+    announce(t('actions.deletePromptSr', { name }));
     return;
   }
   if ((e.key === 'Enter' || (e.key === ' ' && onCard)) && S.sel && findCard(S.sel) && (onCard || e.target === document.body || e.target.id === 'board-wrap')) {
@@ -1014,27 +1016,27 @@ $('#search').addEventListener('input', (e) => {
   S.search = e.target.value;
   renderBoard();
   clearTimeout(searchAnnounce);
-  searchAnnounce = setTimeout(() => { $('#search-count').textContent = plural(visibleCount(), 'card encontrado', 'cards encontrados'); announce($('#search-count').textContent); }, 500);
+  searchAnnounce = setTimeout(() => { $('#search-count').textContent = t('filter.found', { count: visibleCount() }); announce($('#search-count').textContent); }, 500);
 });
 $('#search').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); navigate('ArrowDown'); } });
 $('#skip-board').addEventListener('click', (e) => { e.preventDefault(); S.sel && findCard(S.sel) ? focusCard(S.sel) : navigate('ArrowDown'); });
 
 /* ================================================================ title bar + menu */
 $('#btn-pin').addEventListener('click', async () => {
-  S.cfg.on_top = !S.cfg.on_top; renderChrome(); announce(S.cfg.on_top ? 'Sempre no topo ativado' : 'Sempre no topo desativado');
+  S.cfg.on_top = !S.cfg.on_top; renderChrome(); announce(t(S.cfg.on_top ? 'actions.pinOn' : 'actions.pinOff'));
   await api.set_on_top(S.cfg.on_top);
 });
 $('#btn-mini').addEventListener('click', async () => {
   await api.set_mini(!S.cfg.mini);
   if (DEV) { S.cfg.mini = !S.cfg.mini; renderAll(); }
-  announce(S.cfg.mini ? 'Modo mini' : 'Modo completo');
+  announce(t(S.cfg.mini ? 'actions.miniOn' : 'actions.miniOff'));
 });
 $('#btn-lanes').addEventListener('click', () => {
-  if (!lanes().length) { openMenu(); $('#m-lanes')?.focus(); toast('Defina as raias (tags) no menu para ativá-las.'); return; }
+  if (!lanes().length) { openMenu(); $('#m-lanes')?.focus(); toast(t('actions.lanesNeedSetup')); return; }
   S.cfg.lanes_on = !S.cfg.lanes_on;
   api.set_config('lanes_on', S.cfg.lanes_on);
   renderAll();
-  announce(S.cfg.lanes_on ? 'Raias ativadas' : 'Raias desativadas');
+  announce(t(S.cfg.lanes_on ? 'actions.lanesOn' : 'actions.lanesOff'));
 });
 $('#btn-menu').addEventListener('click', () => ($('#menu').hidden ? openMenu() : closeMenu(true)));
 
@@ -1051,27 +1053,30 @@ function openMenu() {
   const miniSel = new Set(S.cfg.mini_columns || []);
   const keep = document.activeElement && m.contains(document.activeElement) ? (document.activeElement.id || null) : null;
   m.innerHTML = `
-    ${hasBoard ? `<div class="m-sec"><h2 class="m-label">Arquivo</h2><div class="m-file">${esc(S.file)}</div>
-      <div style="display:flex;gap:6px"><button type="button" class="btn" id="m-change" data-m="change">${icon('file')}Trocar</button><button type="button" class="btn" id="m-editor" data-m="editor">${icon('edit')}Abrir no editor</button></div></div>` : ''}
-    <fieldset class="m-sec"><legend>Tema</legend><div class="seg">
-      ${THEMES.map(([v, l]) => `<label><input type="radio" name="m-theme" id="m-theme-${v}" value="${v}" ${theme === v ? 'checked' : ''}>${l}</label>`).join('')}
+    ${hasBoard ? `<div class="m-sec"><h2 class="m-label">${esc(t('menu.file'))}</h2><div class="m-file">${esc(S.file)}</div>
+      <div style="display:flex;gap:6px"><button type="button" class="btn" id="m-change" data-m="change">${icon('file')}${esc(t('menu.change'))}</button><button type="button" class="btn" id="m-editor" data-m="editor">${icon('edit')}${esc(t('menu.openInEditor'))}</button></div></div>` : ''}
+    <fieldset class="m-sec"><legend>${esc(t('menu.theme'))}</legend><div class="seg">
+      ${THEMES.map(([v, k]) => `<label><input type="radio" name="m-theme" id="m-theme-${v}" value="${v}" ${theme === v ? 'checked' : ''}>${esc(t(k))}</label>`).join('')}
     </div></fieldset>
-    ${hasBoard ? `<div class="m-sec"><h2 class="m-label">Concluídos</h2>
-      <label class="m-row"><input type="checkbox" id="m-lastdone" data-m="lastdone" aria-describedby="m-lastdone-hint" ${S.cfg.last_col_done !== false ? 'checked' : ''}>Última coluna é a de concluídos</label>
-      <div class="m-hint" id="m-lastdone-hint">Mover um card para lá marca como feito; tirar de lá desmarca. Uma coluna marcada como de concluídos no arquivo tem prioridade.</div></div>` : ''}
-    ${hasBoard ? `<div class="m-sec"><label class="m-label" for="m-lanes">Raias (tags separadas por vírgula)</label>
-      <input id="m-lanes" data-m="lanes" style="width:100%" placeholder="trabalho, pessoal, estudo" value="${esc(lanes().join(', '))}" aria-describedby="m-lanes-hint">
-      <div class="m-hint" id="m-lanes-hint">Cards sem nenhuma dessas tags ficam em “Outros”. Salvo no frontmatter do .md.</div>
-      <label class="m-row"><input type="checkbox" id="m-lanes-on" data-m="lanes-on" ${S.cfg.lanes_on ? 'checked' : ''}>Mostrar raias</label></div>
-    <fieldset class="m-sec"><legend>Modo mini: até 2 colunas</legend>
+    <fieldset class="m-sec"><legend>${esc(t('menu.language'))}</legend><div class="seg">
+      ${LANGUAGES.map(v => `<label><input type="radio" name="m-lang" id="m-lang-${v}" value="${v}" ${(S.cfg.language || 'system') === v ? 'checked' : ''}>${esc(languageName(v))}</label>`).join('')}
+    </div></fieldset>
+    ${hasBoard ? `<div class="m-sec"><h2 class="m-label">${esc(t('menu.doneSection'))}</h2>
+      <label class="m-row"><input type="checkbox" id="m-lastdone" data-m="lastdone" aria-describedby="m-lastdone-hint" ${S.cfg.last_col_done !== false ? 'checked' : ''}>${esc(t('menu.lastColDone'))}</label>
+      <div class="m-hint" id="m-lastdone-hint">${esc(t('menu.lastColDoneHint'))}</div></div>` : ''}
+    ${hasBoard ? `<div class="m-sec"><label class="m-label" for="m-lanes">${esc(t('menu.lanes'))}</label>
+      <input id="m-lanes" data-m="lanes" style="width:100%" placeholder="${esc(t('menu.lanesPlaceholder'))}" value="${esc(lanes().join(', '))}" aria-describedby="m-lanes-hint">
+      <div class="m-hint" id="m-lanes-hint">${esc(t('menu.lanesHint'))}</div>
+      <label class="m-row"><input type="checkbox" id="m-lanes-on" data-m="lanes-on" ${S.cfg.lanes_on ? 'checked' : ''}>${esc(t('menu.showLanes'))}</label></div>
+    <fieldset class="m-sec"><legend>${esc(t('menu.miniLegend'))}</legend>
       ${S.board.columns.map((c, i) => `<label class="m-row"><input type="checkbox" id="m-mini-${i}" data-mini-col="${esc(c.title)}" ${miniSel.has(c.title) ? 'checked' : ''}>${esc(c.title)}</label>`).join('')}
-      <label class="m-row"><input type="checkbox" id="m-mini" data-m="mini" ${S.cfg.mini ? 'checked' : ''}><b>Ativar modo mini</b></label></fieldset>` : ''}
-    <fieldset class="m-sec"><legend>Janela</legend>
-      <label class="m-row"><input type="checkbox" id="m-ontop" data-m="ontop" ${S.cfg.on_top ? 'checked' : ''}>Sempre no topo</label>
-      <label class="m-row"><input type="checkbox" id="m-autostart" data-m="autostart" ${S.autostart ? 'checked' : ''}>Iniciar com o Windows</label>
-      <label class="m-row"><input type="checkbox" id="m-shortcuts" data-m="shortcuts" ${S.cfg.show_shortcuts !== false ? 'checked' : ''}>Mostrar barra de atalhos</label>
+      <label class="m-row"><input type="checkbox" id="m-mini" data-m="mini" ${S.cfg.mini ? 'checked' : ''}><b>${esc(t('menu.enableMini'))}</b></label></fieldset>` : ''}
+    <fieldset class="m-sec"><legend>${esc(t('menu.window'))}</legend>
+      <label class="m-row"><input type="checkbox" id="m-ontop" data-m="ontop" ${S.cfg.on_top ? 'checked' : ''}>${esc(t('menu.onTop'))}</label>
+      <label class="m-row"><input type="checkbox" id="m-autostart" data-m="autostart" ${S.autostart ? 'checked' : ''}>${esc(t('menu.autostart'))}</label>
+      <label class="m-row"><input type="checkbox" id="m-shortcuts" data-m="shortcuts" ${S.cfg.show_shortcuts !== false ? 'checked' : ''}>${esc(t('menu.showShortcuts'))}</label>
     </fieldset>
-    <div class="m-sec"><button type="button" class="m-item" id="m-quit" data-m="quit">${icon('power')}Sair do kanbanMD</button></div>`;
+    <div class="m-sec"><button type="button" class="m-item" id="m-quit" data-m="quit">${icon('power')}${esc(t('menu.quit'))}</button></div>`;
   m.hidden = false;
   $('#btn-menu').setAttribute('aria-expanded', 'true');
   (keep && document.getElementById(keep) || m.querySelector('button, input'))?.focus();
@@ -1084,38 +1089,47 @@ $('#menu').addEventListener('click', async (e) => {
   if (a === 'quit') api.quit();
 });
 $('#menu').addEventListener('change', async (e) => {
-  const t = e.target;
-  if (t.name === 'm-theme') {
-    S.cfg.theme = t.value; applyTheme(); api.set_theme(S.cfg.theme);
-    announce(`Tema ${THEMES.find(x => x[0] === t.value)[1]}`);
+  const el = e.target;
+  if (el.name === 'm-theme') {
+    S.cfg.theme = el.value; applyTheme(); api.set_theme(S.cfg.theme);
+    announce(t('actions.theme', { name: t(THEMES.find(x => x[0] === el.value)[1]) }));
     return;
   }
-  if (t.dataset.miniCol !== undefined) {
+  if (el.name === 'm-lang') {
+    S.cfg.language = el.value;
+    const cfg = await api.set_language(el.value); // the app also pushes onConfig with the new strings
+    if (DEV && cfg) window.mk.onConfig(cfg);
+    announce(t('actions.language', { name: languageName(el.value) }));
+    return;
+  }
+  if (el.dataset.miniCol !== undefined) {
     let sel = [...$('#menu').querySelectorAll('[data-mini-col]:checked')].map(x => x.dataset.miniCol);
-    if (sel.length > 2) { t.checked = false; sel = sel.filter(x => x !== t.dataset.miniCol); toast('O modo mini mostra no máximo 2 colunas.'); }
+    if (sel.length > 2) { el.checked = false; sel = sel.filter(x => x !== el.dataset.miniCol); toast(t('actions.miniMax')); }
     S.cfg.mini_columns = S.board.columns.map(c => c.title).filter(x => sel.includes(x));
     api.set_config('mini_columns', S.cfg.mini_columns);
     renderAll();
   }
-  const m = t.dataset.m;
+  const m = el.dataset.m;
   if (m === 'lanes') {
-    S.board.lanes = [...new Set(t.value.split(',').map(s => s.trim().replace(/^#+/, '').replace(/\s+/g, '-')).filter(Boolean))];
+    S.board.lanes = [...new Set(el.value.split(',').map(s => s.trim().replace(/^#+/, '').replace(/\s+/g, '-')).filter(Boolean))];
     if (S.board.lanes.length && !S.cfg.lanes_on) { S.cfg.lanes_on = true; api.set_config('lanes_on', true); }
     commit({ panel: true });
     renderChrome();
     openMenu();
-    announce(S.board.lanes.length ? `Raias: ${S.board.lanes.join(', ')}` : 'Raias removidas');
+    announce(S.board.lanes.length ? t('actions.lanesSet', { list: S.board.lanes.join(', ') }) : t('actions.lanesRemoved'));
   }
-  if (m === 'lanes-on') { S.cfg.lanes_on = t.checked; api.set_config('lanes_on', t.checked); renderAll(); }
-  if (m === 'mini') { await api.set_mini(t.checked); if (DEV) { S.cfg.mini = t.checked; renderAll(); } }
-  if (m === 'ontop') { S.cfg.on_top = t.checked; renderChrome(); api.set_on_top(t.checked); }
-  if (m === 'autostart') { S.autostart = await api.set_autostart(t.checked); t.checked = S.autostart; }
-  if (m === 'lastdone') { S.cfg.last_col_done = t.checked; api.set_config('last_col_done', t.checked); renderBoard(); announce(t.checked ? 'A última coluna marca os cards como feitos' : 'Mover para a última coluna não marca mais'); }
-  if (m === 'shortcuts') { S.cfg.show_shortcuts = t.checked; api.set_config('show_shortcuts', t.checked); renderShortcuts(); }
+  if (m === 'lanes-on') { S.cfg.lanes_on = el.checked; api.set_config('lanes_on', el.checked); renderAll(); }
+  if (m === 'mini') { await api.set_mini(el.checked); if (DEV) { S.cfg.mini = el.checked; renderAll(); } }
+  if (m === 'ontop') { S.cfg.on_top = el.checked; renderChrome(); api.set_on_top(el.checked); }
+  if (m === 'autostart') { S.autostart = await api.set_autostart(el.checked); el.checked = S.autostart; }
+  if (m === 'lastdone') { S.cfg.last_col_done = el.checked; api.set_config('last_col_done', el.checked); renderBoard(); announce(t(el.checked ? 'actions.lastDoneOn' : 'actions.lastDoneOff')); }
+  if (m === 'shortcuts') { S.cfg.show_shortcuts = el.checked; api.set_config('show_shortcuts', el.checked); renderShortcuts(); }
 });
 
 /* ================================================================ start screen */
 function showStart(mode, data = {}) {
+  S.startMode = mode;
+  S.startData = data;
   closePanel(true);
   closeMenu(false);
   S.view = 'start';
@@ -1124,48 +1138,49 @@ function showStart(mode, data = {}) {
   const st = $('#start');
   st.hidden = false;
   const box = (inner) => { st.innerHTML = `<div class="start-box">${inner}</div>`; };
-  const cancel = S.board ? `<button type="button" class="btn" data-s="back">Voltar ao quadro</button>` : '';
+  const cancel = S.board ? `<button type="button" class="btn" data-s="back">${esc(t('start.backToBoard'))}</button>` : '';
 
   if (mode === 'welcome' || mode === 'missing') {
     box(`<span class="big" aria-hidden="true">${ICONS.kanban}</span>
-      <h1 tabindex="-1">${mode === 'missing' ? 'Arquivo não encontrado' : S.board ? 'Trocar de quadro' : 'Nenhum quadro aberto'}</h1>
-      ${mode === 'missing' ? `<p>O quadro que estava em uso foi movido ou apagado:</p><p class="path">${esc(data.file)}</p>`
-        : '<p>O quadro é um arquivo Markdown. Aponte um .md que você já usa ou crie um novo com a estrutura pronta.</p>'}
+      <h1 tabindex="-1">${esc(t(mode === 'missing' ? 'start.missingTitle' : S.board ? 'start.switchTitle' : 'start.emptyTitle'))}</h1>
+      ${mode === 'missing' ? `<p>${esc(t('start.missingText'))}</p><p class="path">${esc(data.file)}</p>`
+        : `<p>${esc(t('start.intro'))}</p>`}
       <div class="start-actions">
-        <button type="button" class="btn primary" data-s="open">${icon('file')}Abrir arquivo .md</button>
-        <button type="button" class="btn" data-s="create">${icon('plus')}Criar novo quadro</button>
+        <button type="button" class="btn primary" data-s="open">${icon('file')}${esc(t('start.openFile'))}</button>
+        <button type="button" class="btn" data-s="create">${icon('plus')}${esc(t('start.createBoard'))}</button>
         ${cancel}
       </div>`);
   } else if (mode === 'invalid') {
     const issues = [...data.issues].sort((a, b) => (a.level === b.level ? (a.line || 0) - (b.line || 0) : a.level === 'error' ? -1 : 1));
     const errors = issues.filter(i => i.level === 'error').length;
     box(`<span class="big" style="color:var(--warning)" aria-hidden="true">${ICONS.alert}</span>
-      <h1 tabindex="-1">Esse arquivo não está no formato do quadro</h1>
+      <h1 tabindex="-1">${esc(t('start.invalidTitle'))}</h1>
       <p class="path">${esc(data.path)}</p>
-      <p id="issues-h">${plural(errors, 'problema impede', 'problemas impedem')} a abertura${issues.length > errors ? `, mais ${plural(issues.length - errors, 'aviso', 'avisos')}` : ''}:</p>
-      <ul class="issues" aria-labelledby="issues-h">${issues.map(i => `<li class="${i.level}"><span class="lvl">${i.level === 'error' ? 'erro' : 'aviso'}</span>
-        <span class="ln">${i.line ? 'linha ' + i.line : ''}</span><span>${esc(i.msg)}</span></li>`).join('')}</ul>
+      <p id="issues-h">${esc(t('start.blocking', { count: errors }))}${issues.length > errors ? esc(t('start.plusWarnings', { count: issues.length - errors })) : ''}:</p>
+      <ul class="issues" aria-labelledby="issues-h">${issues.map(i => `<li class="${i.level}"><span class="lvl">${esc(t(i.level === 'error' ? 'start.error' : 'start.warning'))}</span>
+        <span class="ln">${i.line ? esc(t('start.line', { n: i.line })) : ''}</span><span>${esc(i.msg)}</span></li>`).join('')}</ul>
       <div class="start-actions">
-        ${data.fixable !== false ? `<button type="button" class="btn primary" data-s="fix" aria-describedby="fix-hint">Corrigir automaticamente</button>` : ''}
-        <button type="button" class="btn" data-s="editor">Abrir no editor</button>
-        <button type="button" class="btn" data-s="open">Escolher outro arquivo</button>
+        ${data.fixable !== false ? `<button type="button" class="btn primary" data-s="fix" aria-describedby="fix-hint">${esc(t('start.autoFix'))}</button>` : ''}
+        <button type="button" class="btn" data-s="editor">${esc(t('start.openInEditor'))}</button>
+        <button type="button" class="btn" data-s="open">${esc(t('start.pickOther'))}</button>
         ${cancel}
       </div>
-      ${data.fixable !== false ? '<p class="m-hint" id="fix-hint" style="margin-top:12px">A correção mantém todo o texto, converte linhas soltas em cards e cria um backup .bak antes.</p>' : ''}`);
+      ${data.fixable !== false ? `<p class="m-hint" id="fix-hint" style="margin-top:12px">${esc(t('start.fixHint'))}</p>` : ''}`);
     st.dataset.path = data.path;
   } else if (mode === 'create') {
-    box(`<span class="big" aria-hidden="true">${ICONS.folder}</span><h1 tabindex="-1">Criar novo quadro</h1>
-      <p>O arquivo nasce com as colunas A fazer, Fazendo e Feito, compatível com o Obsidian Kanban.</p>
+    const cols = [t('columns.todo'), t('columns.doing'), t('columns.done')].join(' / ');
+    box(`<span class="big" aria-hidden="true">${ICONS.folder}</span><h1 tabindex="-1">${esc(t('start.createTitle'))}</h1>
+      <p>${esc(t('start.createText', { columns: cols }))}</p>
       <div class="form">
-        <label for="c-folder">Pasta</label>
-        <div class="row"><input id="c-folder" data-c="folder" value="${esc(data.folder || '')}" placeholder="C:\\Users\\voce\\Documents" spellcheck="false" aria-describedby="c-err">
-          <button type="button" class="btn" data-s="browse">Escolher…<span class="sr-only"> pasta</span></button></div>
-        <label for="c-name">Nome do arquivo</label>
+        <label for="c-folder">${esc(t('start.folder'))}</label>
+        <div class="row"><input id="c-folder" data-c="folder" value="${esc(data.folder || '')}" placeholder="${esc(t('start.folderPlaceholder'))}" spellcheck="false" aria-describedby="c-err">
+          <button type="button" class="btn" data-s="browse">${esc(t('start.browse'))}<span class="sr-only">${esc(t('start.browseSr'))}</span></button></div>
+        <label for="c-name">${esc(t('start.fileName'))}</label>
         <input id="c-name" data-c="name" value="${esc(data.name || 'todo.md')}" spellcheck="false" aria-describedby="c-err">
         <div class="err" id="c-err" data-c="err" role="alert">${esc(data.error || '')}</div>
       </div>
-      <div class="start-actions"><button type="button" class="btn primary" data-s="do-create">Criar quadro</button>
-        <button type="button" class="btn" data-s="welcome">Voltar</button></div>`);
+      <div class="start-actions"><button type="button" class="btn primary" data-s="do-create">${esc(t('start.create'))}</button>
+        <button type="button" class="btn" data-s="welcome">${esc(t('start.back'))}</button></div>`);
   }
   renderChrome();
   hydrateIcons(st);
@@ -1173,7 +1188,7 @@ function showStart(mode, data = {}) {
 }
 
 async function pickFile() {
-  if (DEV) return prompt('Caminho do arquivo .md');
+  if (DEV) return prompt(t('start.devPromptFile'));
   return api.pick_file();
 }
 async function tryOpen(path) {
@@ -1182,7 +1197,7 @@ async function tryOpen(path) {
   if (r.ok) {
     loadBoard(r.board, { file: r.file });
     const warns = (r.issues || []).filter(i => i.level === 'warning');
-    if (warns.length) toast(`Aberto com ${plural(warns.length, 'aviso', 'avisos')}: ${warns[0].msg}`, 6000);
+    if (warns.length) toast(t('actions.openedWithWarnings', { count: warns.length, msg: warns[0].msg }), 6000);
   } else showStart('invalid', r);
 }
 
@@ -1195,7 +1210,7 @@ $('#start').addEventListener('click', async (e) => {
   if (a === 'welcome') showStart('welcome');
   if (a === 'back') showBoard();
   if (a === 'browse') {
-    const folder = DEV ? prompt('Pasta') : await api.pick_folder();
+    const folder = DEV ? prompt(t('start.devPromptFolder')) : await api.pick_folder();
     if (folder) $('#c-folder').value = folder;
     $('#c-folder')?.focus();
   }
@@ -1203,14 +1218,14 @@ $('#start').addEventListener('click', async (e) => {
     const folder = $('#c-folder').value.trim();
     const name = $('#c-name').value.trim();
     const err = $('#c-err');
-    if (!folder) { err.textContent = 'Escolha a pasta onde o arquivo será criado.'; $('#c-folder').setAttribute('aria-invalid', 'true'); $('#c-folder').focus(); return; }
+    if (!folder) { err.textContent = t('start.pickFolderFirst'); $('#c-folder').setAttribute('aria-invalid', 'true'); $('#c-folder').focus(); return; }
     const r = await api.create_board(folder, name);
-    if (r.ok) { loadBoard(r.board, { file: r.file }); toast('Quadro criado.'); }
+    if (r.ok) { loadBoard(r.board, { file: r.file }); toast(t('actions.boardCreated')); }
     else err.textContent = r.error || (r.issues || []).map(i => i.msg).join(' ');
   }
   if (a === 'fix') {
     const r = await api.fix_file(st.dataset.path);
-    if (r.ok) { loadBoard(r.board, { file: r.file }); toast(`Arquivo corrigido. Backup: ${r.backup.split(/[\\/]/).pop()}`, 5000); }
+    if (r.ok) { loadBoard(r.board, { file: r.file }); toast(t('actions.fixed', { name: r.backup.split(/[\\/]/).pop() }), 5000); }
     else showStart('invalid', r);
   }
   if (a === 'editor') { if (!DEV) api.open_path(st.dataset.path); }
@@ -1238,7 +1253,8 @@ function loadBoard(board, { file, keepSelection = true } = {}) {
   showBoard();
   if (firstLoad) {
     $('#board-wrap').focus();
-    announce(`Quadro ${(S.file || '').split(/[\\/]/).pop()} aberto. ${plural(S.board.columns.length, 'coluna', 'colunas')}, ${plural(visibleCount(), 'card', 'cards')}. Use as setas para navegar.`);
+    announce(t('actions.boardOpened', { name: (S.file || '').split(/[\\/]/).pop(),
+      columns: t('common.columns', { count: S.board.columns.length }), cards: t('common.cards', { count: visibleCount() }) }));
   }
 }
 
@@ -1249,25 +1265,29 @@ window.mk = {
     const editing = S.open || document.activeElement?.matches('#board input');
     if (editing) {
       S.pendingExternal = board;
-      toast('O arquivo mudou fora do app. O quadro atualiza quando você fechar o editor.', 4000);
+      toast(t('actions.externalPending'), 4000);
       return;
     }
     const sel = S.sel;
     const hadFocus = $('#board').contains(document.activeElement);
     loadBoard(board, { keepSelection: false });
-    announce('Quadro atualizado com mudanças do arquivo');
+    announce(t('actions.externalUpdated'));
     if (hadFocus && sel) $('#board-wrap').focus();
   },
   onExternalInvalid(data) {
-    toast('O arquivo foi editado e ficou com problemas de formato.', 4000);
+    toast(t('actions.externalInvalid'), 4000);
     showStart('invalid', { path: data.file, issues: data.issues });
   },
   onFileMissing(data) { S.board = null; showStart('missing', data); },
   onConfig(cfg) {
-    S.autostart = cfg.autostart ?? S.autostart;
-    S.cfg = { ...S.cfg, ...cfg };
+    const { i18n, ...rest } = cfg;
+    const menuOpen = !$('#menu').hidden;
+    if (i18n) { setStrings(i18n); applyI18n(); }
+    S.autostart = rest.autostart ?? S.autostart;
+    S.cfg = { ...S.cfg, ...rest };
+    if (i18n && S.view !== 'board') { showStart(S.startMode || 'welcome', S.startData || {}); } // re-render start texts
     renderAll();
-    if (!$('#menu').hidden) openMenu();
+    if (menuOpen) openMenu();
   },
   showStart() { showStart('welcome'); },
   onShown() {
@@ -1283,7 +1303,10 @@ async function boot() {
   booted = true;
   hydrateIcons();
   const st = await api.get_state();
-  S.cfg = st.config;
+  const { i18n, ...cfg } = st.config;
+  setStrings(i18n);
+  applyI18n();
+  S.cfg = cfg;
   S.autostart = st.autostart;
   applyTheme();
   if (st.board) loadBoard(st.board, { file: st.file });

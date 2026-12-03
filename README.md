@@ -2,96 +2,108 @@
 
 # kanbanMD
 
-Quadro Kanban para Windows em cima de um arquivo Markdown. O `.md` é a fonte de verdade: o que você muda no app vai para o arquivo, e o que muda no arquivo (Obsidian, VS Code, Bloco de notas) aparece no app.
+**English** · [Português](README.pt-BR.md)
 
-![kanbanMD no tema claro](assets/screenshot-light.png)
+A Kanban board for Windows on top of a Markdown file. The `.md` is the source of truth: what you change in the app goes to the file, and what changes in the file (Obsidian, VS Code, Notepad) shows up in the app.
 
-Tem também os temas escuro e ASCII, que imita um monitor antigo de fósforo verde:
+![kanbanMD in the light theme](assets/screenshot-light.png)
 
-![kanbanMD no tema ASCII](assets/screenshot-ascii.png)
+There are also dark and ASCII themes; ASCII mimics an old green-phosphor monitor:
 
-Para usar como widget, o modo mini mostra só uma ou duas colunas que você escolhe, numa janela estreita. Junto com a opção **Sempre no topo** (o botão de alfinete), a janela fica por cima das outras e o quadro continua à vista enquanto você trabalha. O atalho global `Ctrl+Alt+K` mostra e esconde o app de qualquer lugar.
+![kanbanMD in the ASCII theme](assets/screenshot-ascii.png)
 
-<p align="center"><img src="assets/screenshot-mini.png" width="360" alt="kanbanMD no modo mini, com Sempre no topo ligado"></p>
+To use it as a widget, mini mode shows only one or two columns you pick, in a narrow window. Together with **Always on top** (the pin button), the window stays above the others and the board stays in view while you work. The global shortcut `Ctrl+Alt+K` shows and hides the app from anywhere.
 
-## Baixar
+<p align="center"><img src="assets/screenshot-mini.png" width="360" alt="kanbanMD in mini mode, with Always on top turned on"></p>
 
-Pegue o `.zip` da versão mais recente em [Releases](https://github.com/pedrozavitoski/kanbanMD/releases/latest), extraia a pasta onde quiser (por exemplo `%LOCALAPPDATA%\Programs\kanbanMD`) e abra `kanbanMD.exe`. Não precisa instalar Python.
+## Download
 
-O executável não tem assinatura digital, então na primeira vez o Windows pode mostrar "O Windows protegeu o computador". Clique em **Mais informações** e depois em **Executar assim mesmo**.
+Get the `.zip` of the latest version from [Releases](https://github.com/pedrozavitoski/kanbanMD/releases/latest), extract the folder wherever you like (for example `%LOCALAPPDATA%\Programs\kanbanMD`) and open `kanbanMD.exe`. No Python needed.
 
-Ligue "Iniciar com o Windows" só depois de colocar a pasta no lugar definitivo, porque o registro guarda o caminho do `.exe`.
+The executable isn't digitally signed, so the first time Windows may show "Windows protected your PC". Click **More info** and then **Run anyway**.
 
-## Publicar uma versão
+Turn on "Start with Windows" only after the folder is in its final place, because the registry stores the path to the `.exe`.
 
-Uma tag `v*` dispara o GitHub Actions (`.github/workflows/release.yml`), que roda os testes, gera o `.exe` e cria a Release com o `.zip`:
+## Language
+
+The app comes in English and Portuguese and follows the Windows display language. To switch, use **Language** in the menu (⋯) or in the tray icon. New boards start with their columns in the chosen language; existing boards are never changed.
+
+## Publishing a version
+
+A `v*` tag triggers GitHub Actions (`.github/workflows/release.yml`), which runs the tests, builds the `.exe` and creates the Release with the `.zip`:
 
 ```powershell
 git tag v0.2.0
 git push origin v0.2.0
 ```
 
-## Rodar
+## Running
 
 ```powershell
-.venv\Scripts\python app.py            # janela normal
-.venv\Scripts\python app.py --hidden   # começa escondido na bandeja
-.venv\Scripts\python app.py --debug    # abre o DevTools do WebView2
+.venv\Scripts\python app.py            # normal window
+.venv\Scripts\python app.py --hidden   # starts hidden in the tray
+.venv\Scripts\python app.py --debug    # opens the WebView2 DevTools
 ```
 
-Primeira vez: `python -m venv .venv` e `.venv\Scripts\pip install -r requirements-dev.txt`.
+First time: `python -m venv .venv` and `.venv\Scripts\pip install -r requirements-dev.txt`.
 
-## Gerar o .exe
+## Building the .exe
 
 ```powershell
 .\build.ps1
 ```
 
-Sai em `dist\kanbanMD\kanbanMD.exe`. Copie a pasta para onde quiser (ex.: `%LOCALAPPDATA%\Programs\kanbanMD`) antes de ligar "Iniciar com o Windows", porque o registro guarda o caminho do exe.
+The output is `dist\kanbanMD\kanbanMD.exe`. Copy the folder wherever you like (e.g. `%LOCALAPPDATA%\Programs\kanbanMD`) before turning on "Start with Windows", because the registry stores the path to the exe.
 
-## Formato do arquivo
+## File format
 
-Compatível com o plugin Kanban do Obsidian:
+Compatible with Obsidian's Kanban plugin:
 
 ```md
 ---
 
 kanban-plugin: board
-kanbanmd-lanes: [trabalho, pessoal]
+kanbanmd-lanes: [work, personal]
 
 ---
 
-## A fazer
+## To do
 
-- [ ] Preparar apresentação #trabalho #urgente
-	Nota livre do card
-	- [ ] Subtarefa
-	- [x] Subtarefa feita
+- [ ] Prepare the presentation #work #urgent
+	Free-form card note
+	- [ ] Subtask
+	- [x] Finished subtask
 
-## Feito
+## Done
 
 **Complete**
-- [x] Card concluído
+- [x] Finished card
 ```
 
-- `## Nome` é coluna; `- [ ]` é card; linhas indentadas com tab são a nota e a checklist do card.
-- `#tag` no título vira chip colorido e filtro. Cores opcionais: `kanbanmd-tag-colors: {trabalho: "#3b82f6"}`.
-- Raias (swimlanes): `kanbanmd-lanes` lista as tags que viram raias; mover um card de raia troca a tag.
-- `**Complete**` marca a coluna de concluídos: marcar um card leva ele para lá.
+- `## Name` is a column; `- [ ]` is a card; lines indented with a tab are the card's note and checklist.
+- A `#tag` in the title becomes a colored chip and a filter. Optional colors: `kanbanmd-tag-colors: {work: "#3b82f6"}`.
+- Swimlanes: `kanbanmd-lanes` lists the tags that become lanes; moving a card to another lane swaps the tag.
+- `**Complete**` marks the done column: completing a card moves it there. Without it, the last column works as the done column (an option in the menu).
 
-## Atalhos
+## Shortcuts
 
-| Tecla | Ação |
+| Key | Action |
 |---|---|
-| `Ctrl+Alt+K` | mostrar/esconder (global) |
-| `N` | novo card |
-| `/` | buscar (texto ou `#tag`) |
-| setas, `Enter`, `Esc` | navegar, abrir, fechar |
-| `Ctrl+←/→` | mover card de coluna |
-| `Ctrl+↑/↓` | reordenar |
+| `Ctrl+Alt+K` | show/hide (global) |
+| `N` | new card |
+| `/` | search (text or `#tag`) |
+| arrows, `Enter`, `Esc` | move around, open, close |
+| `X` | complete the selected card |
+| `Delete` twice | delete the selected card |
+| `Ctrl+←/→` | move the card to another column |
+| `Ctrl+↑/↓` | reorder |
 
-## Desenvolvimento
+## Development
 
-- `pytest` testa o parser (round-trip, validação, correção).
-- `python devserver.py` serve a UI em `http://localhost:8765/?dev=1` com a API Python real por HTTP, para depurar no navegador. Usa uma pasta de config temporária.
-- Configurações do app: `%APPDATA%\kanbanMD\config.json`.
+- `pytest` tests the parser (round-trip, validation, fixing) and checks that the translation files have the same keys.
+- `python devserver.py` serves the UI at `http://localhost:8765/?dev=1` with the real Python API over HTTP, for debugging in a browser. It uses a temporary config folder.
+- App settings: `%APPDATA%\kanbanMD\config.json`.
+
+## Translations
+
+Strings live in `ui/locales/<lang>.json`, in i18next's JSON v4 format (nested keys, `{{variable}}` and plurals with `_one`/`_other`). The UI and the Python side read the same files. To add a language, copy `en.json` to `<code>.json`, translate the values and add the code to `SUPPORTED` in `kanban/i18n.py` (and to the language lists in the menu in `ui/app.js` and in the tray in `kanban/tray.py`). Since the format is i18next's, the files work as-is in tools like Weblate or Crowdin.

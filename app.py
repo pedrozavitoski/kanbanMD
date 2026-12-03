@@ -8,7 +8,7 @@ import sys
 import threading
 from pathlib import Path
 
-from kanban import autostart, config, parser
+from kanban import autostart, config, i18n, parser
 from kanban.storage import BoardFile
 
 BASE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
@@ -20,6 +20,7 @@ DWMWA_BORDER_COLOR = 34
 DWMWA_CAPTION_COLOR = 35
 DWMWA_TEXT_COLOR = 36
 THEMES = ("system", "light", "dark", "ascii")
+LANGUAGES = ("system", *i18n.SUPPORTED)
 TITLEBAR = {  # COLORREF is 0x00BBGGRR; values mirror --bg / --text in ui/styles.css
     "light": {"dark": 0, "caption": 0x00F1F3F4, "text": 0x001D1E1F},
     "dark": {"dark": 1, "caption": 0x00191A1A, "text": 0x00E7EBEC},
@@ -30,6 +31,7 @@ TITLEBAR = {  # COLORREF is 0x00BBGGRR; values mirror --bg / --text in ui/styles
 class App:
     def __init__(self, hidden: bool = False):
         self.cfg = config.load()
+        i18n.set_language(self.cfg.get("language"))
         self.window = None
         self.tray = None
         self.hotkey = None
@@ -50,7 +52,8 @@ class App:
             config.save(self.cfg)
 
     def cfg_payload(self) -> dict:
-        return {**self.cfg, "autostart": autostart.is_enabled()}
+        return {**self.cfg, "autostart": autostart.is_enabled(),
+                "i18n": {"lang": i18n.current(), "strings": i18n.strings()}}
 
     def mode(self) -> str:
         return "mini" if self.cfg["mini"] else "full"
@@ -148,6 +151,15 @@ class App:
         self.push("onConfig", self.cfg_payload())
         self._refresh_tray()
 
+    def set_language(self, value: str):
+        if value not in LANGUAGES:
+            return
+        self.cfg["language"] = value
+        i18n.set_language(value)
+        self.save_cfg()
+        self.push("onConfig", self.cfg_payload())
+        self._refresh_tray()
+
     def set_autostart(self, on: bool):
         autostart.set_enabled(bool(on))
         self.push("onConfig", self.cfg_payload())
@@ -221,7 +233,7 @@ class App:
         self.tray.start()
         self.hotkey = GlobalHotkey(self.cfg.get("hotkey") or "Ctrl+Alt+K", self.toggle_visible)
         if not self.hotkey.start():
-            self.push("onToast", f"Não foi possível registrar o atalho {self.hotkey.combo} (já em uso?).")
+            self.push("onToast", i18n.t("issues.hotkeyFailed", combo=self.hotkey.combo))
 
 
 class Api:
@@ -252,7 +264,7 @@ class Api:
         if not w:
             return None
         import webview
-        res = w.create_file_dialog(webview.FileDialog.OPEN, file_types=("Markdown (*.md)", "Todos os arquivos (*.*)"))
+        res = w.create_file_dialog(webview.FileDialog.OPEN, file_types=(i18n.t("issues.fileTypeMd"), i18n.t("issues.fileTypeAll")))
         return res[0] if res else None
 
     def pick_folder(self):
@@ -267,18 +279,18 @@ class Api:
         p = Path(path)
         issues = []
         if p.suffix.lower() != ".md":
-            issues.append({"level": "error", "line": None, "msg": f"A extensão é '{p.suffix or '(nenhuma)'}'; o arquivo precisa ser .md."})
+            issues.append({"level": "error", "line": None, "msg": i18n.t("issues.badExtension", ext=p.suffix or i18n.t("issues.noExtension"))})
         if not p.exists():
-            issues.append({"level": "error", "line": None, "msg": "Arquivo não encontrado."})
+            issues.append({"level": "error", "line": None, "msg": i18n.t("issues.notFound")})
             return {"path": str(p), "ok": False, "issues": issues}
         try:
             text = p.read_bytes().decode("utf-8-sig")
         except UnicodeDecodeError as e:
             issues.append({"level": "error", "line": None,
-                           "msg": f"O arquivo não está em UTF-8 (byte inválido na posição {e.start}). Salve-o como UTF-8 no seu editor."})
+                           "msg": i18n.t("issues.notUtf8", pos=e.start)})
             return {"path": str(p), "ok": False, "issues": issues, "fixable": False}
         except OSError as e:
-            issues.append({"level": "error", "line": None, "msg": f"Não foi possível ler o arquivo: {e.strerror}."})
+            issues.append({"level": "error", "line": None, "msg": i18n.t("issues.readError", error=e.strerror)})
             return {"path": str(p), "ok": False, "issues": issues, "fixable": False}
         issues += parser.validate(text)
         ok = not any(i["level"] == "error" for i in issues)
@@ -300,13 +312,13 @@ class Api:
         if not name.lower().endswith(".md"):
             name += ".md"
         if any(c in name for c in '\\/:*?"<>|'):
-            return {"ok": False, "error": "O nome não pode conter \\ / : * ? \" < > |"}
+            return {"ok": False, "error": i18n.t("issues.badName")}
         folder_p = Path(folder or "")
         if not folder or not folder_p.is_dir():
-            return {"ok": False, "error": "Pasta não encontrada."}
+            return {"ok": False, "error": i18n.t("issues.folderNotFound")}
         target = folder_p / name
         if target.exists():
-            return {"ok": False, "error": f"Já existe um arquivo {name} nessa pasta. Escolha outro nome ou abra o existente."}
+            return {"ok": False, "error": i18n.t("issues.exists", name=name)}
         self._app.board_file.write(parser.new_board_text(), target)
         return self.open_board(str(target))
 
@@ -343,6 +355,10 @@ class Api:
 
     def set_theme(self, value):
         self._app.set_theme(value)
+
+    def set_language(self, value):
+        self._app.set_language(value)
+        return self._app.cfg_payload()
 
     def set_mini(self, on):
         self._app.set_mini(on)

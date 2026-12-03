@@ -3,7 +3,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from kanban import parser  # noqa: E402
+from kanban import i18n, parser  # noqa: E402
+
+i18n.set_language("pt-BR")  # fixtures and messages below are in Portuguese
 
 CANONICAL = """---
 
@@ -82,7 +84,7 @@ def test_new_board_is_valid_and_empty():
     text = parser.new_board_text()
     assert [i for i in parser.validate(text) if i["level"] == "error"] == []
     b = parser.parse(text)
-    assert [c["title"] for c in b["columns"]] == parser.DEFAULT_COLUMNS
+    assert [c["title"] for c in b["columns"]] == ["A fazer", "Fazendo", "Feito"]
     assert all(not c["cards"] for c in b["columns"])
     assert b["settings"]
 

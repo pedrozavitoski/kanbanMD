@@ -21,13 +21,14 @@ import itertools
 import json
 import re
 
+from . import i18n
+
 CARD_RE = re.compile(r"^[-*+] \[( |x|X)\](?: (.*))?$")
 CHECK_RE = re.compile(r"^[-*+] \[( |x|X)\](?: (.*))?$")
 PLAIN_BULLET_RE = re.compile(r"^(?:[-*+]|\d+[.)])\s+(.*)$")
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
 TAG_RE = re.compile(r"(?<![\w#])#([\w][\w\-/]*)", re.UNICODE)
 
-DEFAULT_COLUMNS = ["A fazer", "Fazendo", "Feito"]
 SETTINGS_BLOCK = '%% kanban:settings\n```\n{"kanban-plugin":"board","list-collapse":[]}\n```\n%%'
 
 _ids = itertools.count(1)
@@ -296,8 +297,8 @@ def new_board_text() -> str:
     board = {
         "frontmatter": "kanban-plugin: board",
         "preamble": [],
-        "columns": [{"title": t, "complete": t == DEFAULT_COLUMNS[-1], "extra": [], "cards": []}
-                    for t in DEFAULT_COLUMNS],
+        "columns": [{"title": t, "complete": i == 2, "extra": [], "cards": []}
+                    for i, t in enumerate(i18n.default_columns())],
         "archive": None,
         "settings": SETTINGS_BLOCK,
         "trailer": [],
@@ -318,10 +319,10 @@ def validate(text: str) -> list[dict]:
 
     if fm is None:
         issues.append({"level": "warning", "line": None,
-                       "msg": "Sem frontmatter (bloco --- no topo). O Obsidian não reconhecerá o arquivo como quadro Kanban."})
+                       "msg": i18n.t("issues.noFrontmatter")})
     elif _fm_get(fm, "kanban-plugin") != "board":
         issues.append({"level": "warning", "line": None,
-                       "msg": "Frontmatter sem 'kanban-plugin: board'. O Obsidian não reconhecerá o arquivo como quadro Kanban."})
+                       "msg": i18n.t("issues.noPluginKey")})
 
     has_column = False
     in_column = False
@@ -349,20 +350,20 @@ def validate(text: str) -> list[dict]:
         if not in_column:
             if HEADING_RE.match(line):
                 issues.append({"level": "error", "line": n,
-                               "msg": f"Título de nível errado: “{s[:60]}”. Colunas usam exatamente '## '."})
+                               "msg": i18n.t("issues.wrongHeading", text=s[:60])})
             else:
                 issues.append({"level": "warning", "line": n,
-                               "msg": f"Texto antes da primeira coluna: “{s[:60]}”. Será mantido, mas não aparece no quadro."})
+                               "msg": i18n.t("issues.textBeforeColumns", text=s[:60])})
             continue
         if indent:
             if not last_was_card_or_body:
                 issues.append({"level": "error", "line": n,
-                               "msg": f"Linha indentada fora de um card: “{s[:60]}”."})
+                               "msg": i18n.t("issues.indentedOutside", text=s[:60])})
                 continue
             kind = "tab" if indent.startswith("\t") else "space"
             if card_indent_kind and kind != card_indent_kind:
                 issues.append({"level": "warning", "line": n,
-                               "msg": "Indentação mistura tabs e espaços dentro do card."})
+                               "msg": i18n.t("issues.mixedIndent")})
             card_indent_kind = card_indent_kind or kind
             continue
         if CARD_RE.match(line):
@@ -372,17 +373,17 @@ def validate(text: str) -> list[dict]:
         last_was_card_or_body = False
         if HEADING_RE.match(line):
             issues.append({"level": "error", "line": n,
-                           "msg": f"Título de nível errado: “{s[:60]}”. Colunas usam exatamente '## '."})
+                           "msg": i18n.t("issues.wrongHeading", text=s[:60])})
         elif PLAIN_BULLET_RE.match(line):
             issues.append({"level": "error", "line": n,
-                           "msg": f"Item sem checkbox: “{s[:60]}”. Cards precisam começar com '- [ ] '."})
+                           "msg": i18n.t("issues.noCheckbox", text=s[:60])})
         else:
             issues.append({"level": "error", "line": n,
-                           "msg": f"Linha solta dentro da coluna: “{s[:60]}”. Não é um card ('- [ ] ')."})
+                           "msg": i18n.t("issues.looseLine", text=s[:60])})
 
     if not has_column:
         issues.insert(0, {"level": "error", "line": None,
-                          "msg": "Nenhuma coluna encontrada. Colunas são títulos '## Nome'."})
+                          "msg": i18n.t("issues.noColumns")})
     return issues
 
 
@@ -421,7 +422,7 @@ def fix(text: str) -> str:
             body.append(line)
             continue
         if not seen_column:
-            body.append(f"## {DEFAULT_COLUMNS[0]}")
+            body.append(f"## {i18n.default_columns()[0]}")
             body.append("")
             seen_column = True
         if CARD_RE.match(s):
@@ -432,7 +433,7 @@ def fix(text: str) -> str:
         prev_card = True
 
     if not seen_column:
-        for t in DEFAULT_COLUMNS:
+        for t in i18n.default_columns():
             body += [f"## {t}", ""]
     out = ["---", "", fm.strip(), "", "---", ""] if fm else ["---", "", "kanban-plugin: board", "", "---", ""]
     out += body
