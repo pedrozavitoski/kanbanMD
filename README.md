@@ -6,15 +6,15 @@
 
 A Kanban board for Windows on top of a Markdown file. The `.md` is the source of truth: what you change in the app goes to the file, and what changes in the file (Obsidian, VS Code, Notepad) shows up in the app.
 
-![kanbanMD in the light theme](assets/screenshot-light.png)
+![kanbanMD in the light theme](assets/screenshot-light-en.png)
 
 There are also dark and ASCII themes; ASCII mimics an old green-phosphor monitor:
 
-![kanbanMD in the ASCII theme](assets/screenshot-ascii.png)
+![kanbanMD in the ASCII theme](assets/screenshot-ascii-en.png)
 
 To use it as a widget, mini mode shows only one or two columns you pick, in a narrow window. Together with **Always on top** (the pin button), the window stays above the others and the board stays in view while you work. The global shortcut `Ctrl+Alt+K` shows and hides the app from anywhere.
 
-<p align="center"><img src="assets/screenshot-mini.png" width="360" alt="kanbanMD in mini mode, with Always on top turned on"></p>
+<p align="center"><img src="assets/screenshot-mini-en.png" width="360" alt="kanbanMD in mini mode, with Always on top turned on"></p>
 
 ## Download
 
