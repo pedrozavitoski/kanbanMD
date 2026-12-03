@@ -254,7 +254,7 @@ function renderShortcuts() {
   } else if (S.open) {
     items = [['Esc', 'fechar editor'], ['Tab', 'próximo campo'], ['Enter', 'adicionar tag ou item'], [hk, 'mostrar ou esconder']];
   } else {
-    items = [['N', 'novo card'], ['/', 'buscar'], [ARROWS, 'navegar'], ['Enter', 'abrir'], ['X', 'concluir'],
+    items = [['N', 'novo card'], ['/', 'buscar'], [ARROWS, 'navegar'], ['Enter', 'abrir'], ['X', 'concluir'], ['Del', 'excluir'],
       [`Ctrl+${LR}`, 'mover de coluna'], [`Ctrl+${UD}`, 'reordenar'], [hk, 'mostrar ou esconder']];
   }
   foot.innerHTML = `<ul>${items.map(([k, d]) => `<li><kbd>${k}</kbd> ${d}</li>`).join('')}</ul>`;
@@ -963,7 +963,10 @@ function moveByKeys(key) {
   selectAndReveal(f.card.id);
 }
 
+let pendingDelete = null;
+let pendingDeleteTimer = null;
 document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Delete') pendingDelete = null;
   const typing = e.target.matches('input, textarea, select');
   if (e.key === 'Escape') {
     if (popEl) return closePopover(true);
@@ -985,6 +988,18 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if ((e.key === 'x' || e.key === 'X') && !e.ctrlKey && S.sel && findCard(S.sel)) { e.preventDefault(); toggleDone(S.sel); return; }
+  if (e.key === 'Delete' && S.sel && findCard(S.sel)) {
+    // two presses within 3 s, because deleting rewrites the .md file
+    e.preventDefault();
+    if (pendingDelete === S.sel) { clearTimeout(pendingDeleteTimer); pendingDelete = null; deleteCard(S.sel); return; }
+    pendingDelete = S.sel;
+    clearTimeout(pendingDeleteTimer);
+    pendingDeleteTimer = setTimeout(() => { pendingDelete = null; }, 3000);
+    const name = plainText(stripTags(findCard(S.sel).card.title)) || 'card sem título';
+    toast(`Pressione Delete de novo para excluir “${name}”`, 3000);
+    announce(`Pressione Delete de novo para excluir ${name}`);
+    return;
+  }
   if ((e.key === 'Enter' || (e.key === ' ' && onCard)) && S.sel && findCard(S.sel) && (onCard || e.target === document.body || e.target.id === 'board-wrap')) {
     e.preventDefault(); openPanel(S.sel); return;
   }
