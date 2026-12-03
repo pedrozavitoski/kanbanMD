@@ -48,7 +48,8 @@
     "complete": "complete",
     "delete": "delete",
     "moveColumn": "move to column",
-    "reorder": "reorder"
+    "reorder": "reorder",
+    "save": "save"
   },
   "filter": {
     "label": "Tags",
@@ -185,7 +186,10 @@
     "itemChecked": "Item checked",
     "itemUnchecked": "Item unchecked",
     "itemPosition": "Position {{pos}} of {{total}}",
-    "laneSet": "Swimlane {{name}}"
+    "laneSet": "Swimlane {{name}}",
+    "save": "Save",
+    "saveTitle": "Save and close (Ctrl+Enter)",
+    "saved": "Card saved"
   },
   "menu": {
     "file": "File",

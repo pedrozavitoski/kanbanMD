@@ -252,7 +252,7 @@ function renderShortcuts() {
   if (S.view !== 'board') {
     items = [['Tab', 'navigate'], ['Enter', 'activate'], [hk, 'toggleApp']];
   } else if (S.open) {
-    items = [['Esc', 'closeEditor'], ['Tab', 'nextField'], ['Enter', 'addTagOrItem'], [hk, 'toggle']];
+    items = [['Ctrl+Enter', 'save'], ['Esc', 'closeEditor'], ['Tab', 'nextField'], ['Enter', 'addTagOrItem'], [hk, 'toggle']];
   } else {
     items = [['N', 'newCard'], ['/', 'search'], [keyGlyph('↑↓←→', 'shortcuts.arrows'), 'navigate'], ['Enter', 'open'], ['X', 'complete'],
       ['Del', 'delete'], [`Ctrl+${keyGlyph('←→', 'shortcuts.leftRight')}`, 'moveColumn'],
@@ -797,6 +797,7 @@ function renderPanel() {
       ${laneOpts}
     </div>
     <div class="p-actions">
+      <button type="button" class="btn primary" data-p="save" title="${esc(t('panel.saveTitle'))}">${icon('check')}${esc(t('panel.save'))}</button>
       <button type="button" class="btn" data-p="archive">${icon('archive')}${esc(t('panel.archive'))}</button>
       <button type="button" class="btn danger" data-p="delete">${icon('trash')}${esc(t('panel.delete'))}</button>
     </div>`;
@@ -855,8 +856,16 @@ $('#panel').addEventListener('change', (e) => {
   }
 });
 
+function saveAndClose() {
+  const f = findCard(S.open);
+  const kept = f && (stripTags(f.card.title).trim() || f.card.body.length);
+  closePanel(); // edits are already written as you type; an empty new card is discarded here
+  if (kept) announce(t('panel.saved'));
+}
+
 $('#panel').addEventListener('keydown', (e) => {
   const f = findCard(S.open);
+  if (f && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); saveAndClose(); return; }
   if (!f || e.key !== 'Enter') return;
   const field = e.target.dataset.f;
   if (field === 'title') { e.preventDefault(); $('#p-tag')?.focus(); }
@@ -888,6 +897,7 @@ $('#panel').addEventListener('click', (e) => {
   const list = checks(card);
   const i = row ? +row.dataset.i : -1;
   if (a === 'close') return closePanel();
+  if (a === 'save') return saveAndClose();
   if (a === 'toggle') { toggleDone(card.id); return; }
   if (a === 'rm-tag') { card.title = removeTag(card.title, b.dataset.tag); announce(t('panel.tagRemoved', { tag: b.dataset.tag })); }
   if (a === 'ck-toggle') { list[i].done = !list[i].done; announce(t(list[i].done ? 'panel.itemChecked' : 'panel.itemUnchecked')); }

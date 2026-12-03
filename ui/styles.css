@@ -275,7 +275,12 @@ body.mini #panel { position: absolute; inset: 0; width: auto; border-left: 0; z-
 .progress div { height: 100%; background: var(--success); }
 .p-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .p-grid select { width: 100%; }
-.p-actions { display: flex; gap: 8px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--border); }
+.p-actions {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding: 8px 0 12px; border-top: 1px solid var(--border);
+  /* stays in view at the bottom of the editor, so Save is reachable in mini mode too */
+  position: sticky; bottom: -20px; background: var(--surface); z-index: 1;
+}
+.p-actions [data-p="archive"] { margin-left: auto; }
 
 /* ---------------------------------------------- start screen */
 #start { flex: 1; overflow: auto; display: flex; align-items: center; justify-content: center; padding: 24px; }

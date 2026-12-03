@@ -50,7 +50,8 @@
     "complete": "concluir",
     "delete": "excluir",
     "moveColumn": "mover de coluna",
-    "reorder": "reordenar"
+    "reorder": "reordenar",
+    "save": "salvar"
   },
   "filter": {
     "label": "Tags",
@@ -189,7 +190,10 @@
     "itemChecked": "Item marcado",
     "itemUnchecked": "Item desmarcado",
     "itemPosition": "Posição {{pos}} de {{total}}",
-    "laneSet": "Raia {{name}}"
+    "laneSet": "Raia {{name}}",
+    "save": "Salvar",
+    "saveTitle": "Salvar e fechar (Ctrl+Enter)",
+    "saved": "Card salvo"
   },
   "menu": {
     "file": "Arquivo",
