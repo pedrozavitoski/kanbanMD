@@ -10,6 +10,10 @@ Tem também os temas escuro e ASCII, que imita um monitor antigo de fósforo ver
 
 ![kanbanMD no tema ASCII](assets/screenshot-ascii.png)
 
+Para usar como widget, o modo mini mostra só uma ou duas colunas que você escolhe, numa janela estreita. Junto com a opção **Sempre no topo** (o botão de alfinete), a janela fica por cima das outras e o quadro continua à vista enquanto você trabalha. O atalho global `Ctrl+Alt+K` mostra e esconde o app de qualquer lugar.
+
+<p align="center"><img src="assets/screenshot-mini.png" width="360" alt="kanbanMD no modo mini, com Sempre no topo ligado"></p>
+
 ## Baixar
 
 Pegue o `.zip` da versão mais recente em [Releases](https://github.com/pedrozavitoski/kanbanMD/releases/latest), extraia a pasta onde quiser (por exemplo `%LOCALAPPDATA%\Programs\kanbanMD`) e abra `kanbanMD.exe`. Não precisa instalar Python.
