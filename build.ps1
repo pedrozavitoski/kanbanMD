@@ -14,4 +14,7 @@ Check-Step 'icones'
     --hidden-import pystray._win32 `
     (Join-Path $PSScriptRoot 'app.py')
 Check-Step 'PyInstaller'
+# build\ only holds PyInstaller's intermediate files; its kanbanMD.exe does not run on its own.
+Remove-Item -Recurse -Force (Join-Path $PSScriptRoot 'build') -ErrorAction SilentlyContinue
+Remove-Item -Force (Join-Path $PSScriptRoot 'kanbanMD.spec') -ErrorAction SilentlyContinue
 Write-Host "Pronto: dist\kanbanMD\kanbanMD.exe"
