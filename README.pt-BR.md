@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/kanbanMD.svg" width="96" alt=""></p>
+<p align="center"><img src="assets/kanbanMD.svg" width="96" alt="Logo do kanbanMD: três barras verticais entre colchetes, como um quadro minúsculo de três colunas"></p>
 
 # kanbanMD
 
@@ -6,15 +6,15 @@
 
 Quadro Kanban para Windows em cima de um arquivo Markdown. O `.md` é a fonte de verdade: o que você muda no app vai para o arquivo, e o que muda no arquivo (Obsidian, VS Code, Bloco de notas) aparece no app.
 
-![kanbanMD no tema claro](assets/screenshot-light.png)
+![Janela do kanbanMD no tema claro, com um quadro de três colunas. A fazer tem 4 cards: Planejar a viagem de férias, com checklist em 0 de 3, Revisar a proposta do cliente, Ler Shape Up e Trocar o filtro de água. Fazendo tem 2 cards: Relatório mensal de métricas, com checklist em 2 de 3 e uma nota, e Curso de Python avançado, em 1 de 2. Feito tem 3 cards, cada um com a caixa marcada e o título riscado. Cada card mostra tags coloridas como #trabalho, #pessoal e #estudo. No topo há uma barra de filtro por tag e, embaixo, uma barra de atalhos de teclado.](assets/screenshot-light.png)
 
 Tem também os temas escuro e ASCII, que imita um monitor antigo de fósforo verde:
 
-![kanbanMD no tema ASCII](assets/screenshot-ascii.png)
+![O mesmo quadro no tema ASCII: texto verde em fonte monoespaçada sobre fundo preto, com bordas tracejadas como num terminal antigo. Os títulos das colunas aparecem como == A FAZER ==, == FAZENDO == e == FEITO ==, cards abertos começam com [ ], concluídos com [x], e as tags ficam entre sinais de menor e maior. O nome do arquivo aparece como um prompt C:\\> com cursor piscando.](assets/screenshot-ascii.png)
 
 Para usar como widget, o modo mini mostra só uma ou duas colunas que você escolhe, numa janela estreita. Junto com a opção **Sempre no topo** (o botão de alfinete), a janela fica por cima das outras e o quadro continua à vista enquanto você trabalha. O atalho global `Ctrl+Alt+K` mostra e esconde o app de qualquer lugar.
 
-<p align="center"><img src="assets/screenshot-mini.png" width="360" alt="kanbanMD no modo mini, com Sempre no topo ligado"></p>
+<p align="center"><img src="assets/screenshot-mini.png" width="360" alt="kanbanMD no modo mini: uma janela estreita, com cerca de um terço da largura normal, mostrando só as colunas A fazer e Fazendo. Na barra de título, os botões de modo mini e de Sempre no topo (o alfinete) aparecem destacados, indicando que estão ligados. A barra de atalhos quebra em três linhas embaixo."></p>
 
 ## Baixar
 

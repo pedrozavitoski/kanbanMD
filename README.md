@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/kanbanMD.svg" width="96" alt=""></p>
+<p align="center"><img src="assets/kanbanMD.svg" width="96" alt="kanbanMD logo: three vertical bars between square brackets, like a tiny board with three columns"></p>
 
 # kanbanMD
 
@@ -6,15 +6,15 @@
 
 A Kanban board for Windows on top of a Markdown file. The `.md` is the source of truth: what you change in the app goes to the file, and what changes in the file (Obsidian, VS Code, Notepad) shows up in the app.
 
-![kanbanMD in the light theme](assets/screenshot-light-en.png)
+![The kanbanMD window in the light theme, showing a board with three columns. To do has 4 cards: Plan the summer trip, with a checklist at 0 of 3, Review the client proposal, Read Shape Up and Replace the water filter. Doing has 2 cards: Monthly metrics report, with a checklist at 2 of 3 and a note, and Advanced Python course, at 1 of 2. Done has 3 cards, each with a checked box and the title struck through. Each card shows colored tag chips such as #work, #personal and #study. A tag filter bar runs across the top, and a bar of keyboard shortcuts runs along the bottom.](assets/screenshot-light-en.png)
 
 There are also dark and ASCII themes; ASCII mimics an old green-phosphor monitor:
 
-![kanbanMD in the ASCII theme](assets/screenshot-ascii-en.png)
+![The same board in the ASCII theme: green monospaced text on a black background, framed by dashed borders like an old terminal. Column titles read == TO DO ==, == DOING == and == DONE ==, open cards start with [ ], finished ones with [x], and tags appear between angle brackets. The file name shows as a C:\\> prompt with a blinking cursor.](assets/screenshot-ascii-en.png)
 
 To use it as a widget, mini mode shows only one or two columns you pick, in a narrow window. Together with **Always on top** (the pin button), the window stays above the others and the board stays in view while you work. The global shortcut `Ctrl+Alt+K` shows and hides the app from anywhere.
 
-<p align="center"><img src="assets/screenshot-mini-en.png" width="360" alt="kanbanMD in mini mode, with Always on top turned on"></p>
+<p align="center"><img src="assets/screenshot-mini-en.png" width="360" alt="kanbanMD in mini mode: a narrow window, about a third of the full width, showing only the To do and Doing columns. In the title bar, the mini mode and Always on top pin buttons are highlighted as turned on. The shortcut bar wraps onto three lines at the bottom."></p>
 
 ## Download
 
