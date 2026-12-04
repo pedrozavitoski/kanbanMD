@@ -12,7 +12,7 @@ There are also dark and ASCII themes; ASCII mimics an old green-phosphor monitor
 
 ![The same board in the ASCII theme: green monospaced text on a black background, framed by dashed borders like an old terminal. Column titles read == TO DO ==, == DOING == and == DONE ==, open cards start with [ ], finished ones with [x], and tags appear between angle brackets. The file name shows as a C:\\> prompt with a blinking cursor.](assets/screenshot-ascii-en.png)
 
-To use it as a widget, mini mode shows only one or two columns you pick, in a narrow window. Together with **Always on top** (the pin button), the window stays above the others and the board stays in view while you work. The global shortcut `Ctrl+Alt+K` shows and hides the app from anywhere.
+To use it as a widget, mini mode shows only one or two columns you pick, in a narrow window, side by side or stacked one above the other, in the order you choose. Together with **Always on top** (the pin button), the window stays above the others and the board stays in view while you work. The global shortcut `Ctrl+Alt+K` shows and hides the app from anywhere.
 
 <p align="center"><img src="assets/screenshot-mini-en.png" width="360" alt="kanbanMD in mini mode: a narrow window, about a third of the full width, showing only the To do and Doing columns. In the title bar, the mini mode and Always on top pin buttons are highlighted as turned on. The shortcut bar wraps onto three lines at the bottom."></p>
 

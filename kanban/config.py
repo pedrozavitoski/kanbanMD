@@ -18,7 +18,8 @@ DEFAULTS = {
     "lanes_on": False,
     "collapsed_lanes": [],
     "mini": False,
-    "mini_columns": [],       # titles of 1-2 columns shown in mini mode
+    "mini_columns": [],       # titles of 1-2 columns shown in mini mode, in the user's order
+    "mini_stack": False,      # mini mode: columns stacked (True) or side by side
     "on_top": False,
     "hotkey": "Ctrl+Alt+K",
     "bounds": {

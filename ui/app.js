@@ -370,38 +370,53 @@ function renderBoard() {
   const focusedOpen = document.activeElement?.classList?.contains('c-open');
   const cols = visibleColumns();
   const full = !S.cfg.mini;
+  const stacked = !full && S.cfg.mini_stack === true && cols.length > 1;
+  board.classList.toggle('stacked', stacked);
   const firstVisible = cols.flatMap(ci => laneList().filter(l => !(l !== undefined && isCollapsed(l))).flatMap(l => cardsIn(ci, l)))[0];
   const tabId = (S.sel && findCard(S.sel) && matches(findCard(S.sel).card)) ? S.sel : firstVisible?.id;
-  board.style.gridTemplateColumns = `repeat(${cols.length}, minmax(${full ? 240 : 0}px, ${full ? '320px' : '1fr'}))${full ? ' 40px' : ''}`;
-  let h = '';
-  for (const ci of cols) {
+  board.style.gridTemplateColumns = stacked ? '1fr' : `repeat(${cols.length}, minmax(${full ? 240 : 0}px, ${full ? '320px' : '1fr'}))${full ? ' 40px' : ''}`;
+  const colHead = (ci) => {
     const col = S.board.columns[ci];
     const n = col.cards.filter(matches).length;
-    h += `<div class="col-head" data-col="${ci}">
+    return `<div class="col-head" data-col="${ci}">
       ${isDoneCol(ci) ? `<span class="col-done-mark" title="${esc(t('board.doneColumn'))}">${icon('check')}<span class="sr-only">${esc(t('board.doneColumnSr'))}</span></span>` : ''}
       <h2 class="col-title" data-act="rename-col">${esc(col.title)}<span class="sr-only">, ${esc(t('common.cards', { count: n }))}</span></h2>
       <span class="col-count" aria-hidden="true">${n}</span><span class="spacer"></span>
       ${full ? `<button type="button" class="icon-btn" data-act="col-menu" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(t('board.columnOptions', { name: col.title }))}">${ICONS.dots}</button>` : ''}
     </div>`;
-  }
-  if (full) h += `<div class="col-head"><button type="button" class="icon-btn add-col" data-act="add-col" title="${esc(t('board.newColumn'))}" aria-label="${esc(t('board.newColumn'))}">${ICONS.plus}</button></div>`;
+  };
+  const laneHead = (lane, inCols) => {
+    const n = inCols.reduce((a, ci) => a + cardsIn(ci, lane).length, 0);
+    return `<h2 class="sr-only">${esc(t('board.lane', { name: laneName(lane) }))}</h2>
+      <button type="button" class="lane-head" aria-expanded="${!isCollapsed(lane)}" data-lane-toggle="${esc(laneKey(lane))}">
+      ${icon('chevron')}<span>${esc(laneName(lane))}</span> <span class="col-count">${n}<span class="sr-only">${esc(t(isCollapsed(lane) ? 'board.laneCollapsed' : 'board.laneExpanded'))}</span></span></button>`;
+  };
+  const cell = (ci, lane) => {
+    const cards = cardsIn(ci, lane);
+    const where = S.board.columns[ci].title + (lane !== undefined ? t('board.laneIn', { name: laneName(lane) }) : '');
+    return `<ul class="cell ${cards.length ? '' : 'empty'}" data-col="${ci}" data-lane="${lane === undefined ? '' : esc(laneKey(lane))}" aria-label="${esc(where)}">
+      ${cards.map(c => cardHtml(c, c.id === tabId)).join('')}
+      <li><button type="button" class="add-card" data-act="add-card" tabindex="-1">${icon('plus')}${esc(t('board.addCard'))}<span class="sr-only">${esc(t('board.addCardIn', { where }))}</span></button></li></ul>`;
+  };
 
-  for (const lane of laneList()) {
-    if (lane !== undefined) {
-      const n = cols.reduce((a, ci) => a + cardsIn(ci, lane).length, 0);
-      h += `<h2 class="sr-only">${esc(t('board.lane', { name: laneName(lane) }))}</h2>
-        <button type="button" class="lane-head" aria-expanded="${!isCollapsed(lane)}" data-lane-toggle="${esc(laneKey(lane))}">
-        ${icon('chevron')}<span>${esc(laneName(lane))}</span> <span class="col-count">${n}<span class="sr-only">${esc(t(isCollapsed(lane) ? 'board.laneCollapsed' : 'board.laneExpanded'))}</span></span></button>`;
-      if (isCollapsed(lane)) continue;
-    }
+  let h = '';
+  if (stacked) {
+    // mini mode, stacked: each column is a block (header, then its lanes), one under the other
     for (const ci of cols) {
-      const cards = cardsIn(ci, lane);
-      const where = S.board.columns[ci].title + (lane !== undefined ? t('board.laneIn', { name: laneName(lane) }) : '');
-      h += `<ul class="cell ${cards.length ? '' : 'empty'}" data-col="${ci}" data-lane="${lane === undefined ? '' : esc(laneKey(lane))}" aria-label="${esc(where)}">
-        ${cards.map(c => cardHtml(c, c.id === tabId)).join('')}
-        <li><button type="button" class="add-card" data-act="add-card" tabindex="-1">${icon('plus')}${esc(t('board.addCard'))}<span class="sr-only">${esc(t('board.addCardIn', { where }))}</span></button></li></ul>`;
+      h += colHead(ci);
+      for (const lane of laneList()) {
+        if (lane !== undefined) { h += laneHead(lane, [ci]); if (isCollapsed(lane)) continue; }
+        h += cell(ci, lane);
+      }
     }
-    if (full) h += '<div></div>';
+  } else {
+    for (const ci of cols) h += colHead(ci);
+    if (full) h += `<div class="col-head"><button type="button" class="icon-btn add-col" data-act="add-col" title="${esc(t('board.newColumn'))}" aria-label="${esc(t('board.newColumn'))}">${ICONS.plus}</button></div>`;
+    for (const lane of laneList()) {
+      if (lane !== undefined) { h += laneHead(lane, cols); if (isCollapsed(lane)) continue; }
+      for (const ci of cols) h += cell(ci, lane);
+      if (full) h += '<div></div>';
+    }
   }
   if (!visibleCount() && (S.search || S.filter.size)) h += `<p class="m-hint" style="grid-column:1/-1">${esc(t('filter.noMatch'))}</p>`;
   board.innerHTML = h;
@@ -1106,6 +1121,7 @@ function closeMenu(returnFocus) {
 }
 
 function openMenu() {
+  const miniOrder = S.board ? (S.cfg.mini_columns || []).filter(x => S.board.columns.some(c => c.title === x)).slice(0, 2) : [];
   const m = $('#menu');
   const hasBoard = !!S.board && S.view === 'board';
   const theme = S.cfg.theme || 'system';
@@ -1129,6 +1145,13 @@ function openMenu() {
       <label class="m-row"><input type="checkbox" id="m-lanes-on" data-m="lanes-on" ${S.cfg.lanes_on ? 'checked' : ''}>${esc(t('menu.showLanes'))}</label></div>
     <fieldset class="m-sec"><legend>${esc(t('menu.miniLegend'))}</legend>
       ${S.board.columns.map((c, i) => `<label class="m-row"><input type="checkbox" id="m-mini-${i}" data-mini-col="${esc(c.title)}" ${miniSel.has(c.title) ? 'checked' : ''}>${esc(c.title)}</label>`).join('')}
+      ${miniOrder.length === 2 ? `<div class="m-row m-order"><span>${esc(t('menu.miniOrder', { first: miniOrder[0], second: miniOrder[1] }))}</span>
+        <button type="button" class="btn" data-m="mini-swap">${esc(t('menu.miniSwap'))}</button></div>` : ''}
+      <div class="m-label" id="m-stack-h">${esc(t('menu.miniLayout'))}</div>
+      <div class="seg" role="radiogroup" aria-labelledby="m-stack-h">
+        <label><input type="radio" name="m-stack" value="side" ${S.cfg.mini_stack ? '' : 'checked'}>${esc(t('menu.miniSide'))}</label>
+        <label><input type="radio" name="m-stack" value="stack" ${S.cfg.mini_stack ? 'checked' : ''}>${esc(t('menu.miniStacked'))}</label>
+      </div>
       <label class="m-row"><input type="checkbox" id="m-mini" data-m="mini" ${S.cfg.mini ? 'checked' : ''}><b>${esc(t('menu.enableMini'))}</b></label></fieldset>` : ''}
     <fieldset class="m-sec"><legend>${esc(t('menu.window'))}</legend>
       <label class="m-row"><input type="checkbox" id="m-ontop" data-m="ontop" ${S.cfg.on_top ? 'checked' : ''}>${esc(t('menu.onTop'))}</label>
@@ -1147,11 +1170,30 @@ $('#menu').addEventListener('click', async (e) => {
   if (a === 'editor') api.open_in_editor();
   if (a === 'quit') api.quit();
 });
+$('#menu').addEventListener('click', (e) => {
+  if (!e.target.closest('[data-m="mini-swap"]')) return;
+  const order = (S.cfg.mini_columns || []).filter(x => S.board.columns.some(c => c.title === x));
+  if (order.length !== 2) return;
+  S.cfg.mini_columns = [order[1], order[0]];
+  api.set_config('mini_columns', S.cfg.mini_columns);
+  renderAll();
+  openMenu();
+  $('#menu [data-m="mini-swap"]')?.focus();
+  announce(t('menu.miniOrder', { first: order[1], second: order[0] }));
+});
+
 $('#menu').addEventListener('change', async (e) => {
   const el = e.target;
   if (el.name === 'm-theme') {
     S.cfg.theme = el.value; applyTheme(); api.set_theme(S.cfg.theme);
     announce(t('actions.theme', { name: t(THEMES.find(x => x[0] === el.value)[1]) }));
+    return;
+  }
+  if (el.name === 'm-stack') {
+    S.cfg.mini_stack = el.value === 'stack';
+    api.set_config('mini_stack', S.cfg.mini_stack);
+    renderAll();
+    announce(t(S.cfg.mini_stack ? 'actions.miniStacked' : 'actions.miniSide'));
     return;
   }
   if (el.name === 'm-lang') {
@@ -1164,9 +1206,13 @@ $('#menu').addEventListener('change', async (e) => {
   if (el.dataset.miniCol !== undefined) {
     let sel = [...$('#menu').querySelectorAll('[data-mini-col]:checked')].map(x => x.dataset.miniCol);
     if (sel.length > 2) { el.checked = false; sel = sel.filter(x => x !== el.dataset.miniCol); toast(t('actions.miniMax')); }
-    S.cfg.mini_columns = S.board.columns.map(c => c.title).filter(x => sel.includes(x));
+    const kept = (S.cfg.mini_columns || []).filter(x => sel.includes(x));
+    S.cfg.mini_columns = [...kept, ...sel.filter(x => !kept.includes(x))];
     api.set_config('mini_columns', S.cfg.mini_columns);
     renderAll();
+    const id = el.id;
+    openMenu(); // shows or hides the order row
+    document.getElementById(id)?.focus();
   }
   const m = el.dataset.m;
   if (m === 'lanes') {

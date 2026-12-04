@@ -327,6 +327,11 @@ body.mini .search input:placeholder-shown:not(:focus) { width: 0; }
 body.mini #board { padding: 0 8px 12px; gap: 0 8px; }
 body.mini #filterbar { padding: 5px 8px; }
 body.mini #shortcuts { padding: 4px 8px; }
+/* stacked mini columns: each column only as tall as its cards plus the "add card" row */
+#board.stacked .cell { min-height: 0; }
+#board.stacked .col-head { z-index: 4; }
+.m-order { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.m-order span { font-size: 12px; color: var(--text-2); }
 
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 10px; border: 3px solid transparent; background-clip: padding-box; }

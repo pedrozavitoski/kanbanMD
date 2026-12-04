@@ -349,7 +349,7 @@ class Api:
     # ------------------------------------------------------------ settings & window
     def set_config(self, key, value):
         if key in ("lanes_on", "collapsed_lanes", "mini_columns", "show_shortcuts",
-                   "last_col_done"):
+                   "last_col_done", "mini_stack"):
             self._app.cfg[key] = value
             self._app.save_cfg()
         return self._app.cfg

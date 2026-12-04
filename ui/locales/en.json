@@ -151,7 +151,9 @@
     "externalInvalid": "The file was edited and now has format problems.",
     "boardCreated": "Board created.",
     "fixed": "File fixed. Backup: {{name}}",
-    "noTagLaneBlocked": "To take the card out of the swimlanes, remove its tags in the editor."
+    "noTagLaneBlocked": "To take the card out of the swimlanes, remove its tags in the editor.",
+    "miniStacked": "Columns stacked",
+    "miniSide": "Columns side by side"
   },
   "panel": {
     "heading": "Card editor",
@@ -217,7 +219,12 @@
     "onTop": "Always on top",
     "autostart": "Start with Windows",
     "showShortcuts": "Show shortcut bar",
-    "quit": "Quit kanbanMD"
+    "quit": "Quit kanbanMD",
+    "miniLayout": "Column layout",
+    "miniSide": "Side by side",
+    "miniStacked": "Stacked",
+    "miniOrder": "Order: {{first}}, then {{second}}",
+    "miniSwap": "Swap"
   },
   "start": {
     "backToBoard": "Back to the board",

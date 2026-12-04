@@ -12,7 +12,7 @@ Tem também os temas escuro e ASCII, que imita um monitor antigo de fósforo ver
 
 ![O mesmo quadro no tema ASCII: texto verde em fonte monoespaçada sobre fundo preto, com bordas tracejadas como num terminal antigo. Os títulos das colunas aparecem como == A FAZER ==, == FAZENDO == e == FEITO ==, cards abertos começam com [ ], concluídos com [x], e as tags ficam entre sinais de menor e maior. O nome do arquivo aparece como um prompt C:\\> com cursor piscando.](assets/screenshot-ascii.png)
 
-Para usar como widget, o modo mini mostra só uma ou duas colunas que você escolhe, numa janela estreita. Junto com a opção **Sempre no topo** (o botão de alfinete), a janela fica por cima das outras e o quadro continua à vista enquanto você trabalha. O atalho global `Ctrl+Alt+K` mostra e esconde o app de qualquer lugar.
+Para usar como widget, o modo mini mostra só uma ou duas colunas que você escolhe, numa janela estreita, lado a lado ou empilhadas uma sobre a outra, na ordem que você definir. Junto com a opção **Sempre no topo** (o botão de alfinete), a janela fica por cima das outras e o quadro continua à vista enquanto você trabalha. O atalho global `Ctrl+Alt+K` mostra e esconde o app de qualquer lugar.
 
 <p align="center"><img src="assets/screenshot-mini.png" width="360" alt="kanbanMD no modo mini: uma janela estreita, com cerca de um terço da largura normal, mostrando só as colunas A fazer e Fazendo. Na barra de título, os botões de modo mini e de Sempre no topo (o alfinete) aparecem destacados, indicando que estão ligados. A barra de atalhos quebra em três linhas embaixo."></p>
 

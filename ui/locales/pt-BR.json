@@ -155,7 +155,9 @@
     "externalInvalid": "O arquivo foi editado e ficou com problemas de formato.",
     "boardCreated": "Quadro criado.",
     "fixed": "Arquivo corrigido. Backup: {{name}}",
-    "noTagLaneBlocked": "Para tirar o card das raias, remova as tags dele no editor."
+    "noTagLaneBlocked": "Para tirar o card das raias, remova as tags dele no editor.",
+    "miniStacked": "Colunas empilhadas",
+    "miniSide": "Colunas lado a lado"
   },
   "panel": {
     "heading": "Editor do card",
@@ -221,7 +223,12 @@
     "onTop": "Sempre no topo",
     "autostart": "Iniciar com o Windows",
     "showShortcuts": "Mostrar barra de atalhos",
-    "quit": "Sair do kanbanMD"
+    "quit": "Sair do kanbanMD",
+    "miniLayout": "Disposição das colunas",
+    "miniSide": "Lado a lado",
+    "miniStacked": "Empilhadas",
+    "miniOrder": "Ordem: {{first}}, depois {{second}}",
+    "miniSwap": "Inverter"
   },
   "start": {
     "backToBoard": "Voltar ao quadro",
