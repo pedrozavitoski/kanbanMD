@@ -53,7 +53,7 @@ const S = {
   sel: null, open: null, filter: new Set(), search: '',
   pendingExternal: null, saveTimer: null, idSeq: 1, view: 'start',
 };
-const THEMES = [['system', 'menu.themeSystem'], ['light', 'menu.themeLight'], ['dark', 'menu.themeDark'], ['ascii', 'menu.themeAscii']];
+const THEMES = [['system', 'menu.themeSystem'], ['light', 'menu.themeLight'], ['dark', 'menu.themeDark'], ['ascii', 'menu.themeAscii'], ['notebook', 'menu.themeNotebook']];
 const LANGUAGES = ['system', 'pt-BR', 'en'];
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

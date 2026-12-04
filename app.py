@@ -19,12 +19,13 @@ DWMWA_USE_IMMERSIVE_DARK_MODE = 20
 DWMWA_BORDER_COLOR = 34
 DWMWA_CAPTION_COLOR = 35
 DWMWA_TEXT_COLOR = 36
-THEMES = ("system", "light", "dark", "ascii")
+THEMES = ("system", "light", "dark", "ascii", "notebook")
 LANGUAGES = ("system", *i18n.SUPPORTED)
 TITLEBAR = {  # COLORREF is 0x00BBGGRR; values mirror --bg / --text in ui/styles.css
     "light": {"dark": 0, "caption": 0x00F1F3F4, "text": 0x001D1E1F},
     "dark": {"dark": 1, "caption": 0x00191A1A, "text": 0x00E7EBEC},
     "ascii": {"dark": 1, "caption": 0x00000000, "text": 0x0066FF33},
+    "notebook": {"dark": 0, "caption": 0x00F3FAFB, "text": 0x003F3022},
 }
 
 
@@ -414,7 +415,7 @@ def main():
         min_size=(300, 280),
         on_top=app.cfg["on_top"],
         hidden=hidden,
-        background_color={"ascii": "#000000", "dark": "#1f1f1f"}.get(theme, "#f5f5f4"),
+        background_color={"ascii": "#000000", "dark": "#1f1f1f", "notebook": "#fbfaf3"}.get(theme, "#f5f5f4"),
         text_select=True,
     )
     app.window = window

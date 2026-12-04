@@ -12,6 +12,10 @@ Tem também os temas escuro e ASCII, que imita um monitor antigo de fósforo ver
 
 ![O mesmo quadro no tema ASCII: texto verde em fonte monoespaçada sobre fundo preto, com bordas tracejadas como num terminal antigo. Os títulos das colunas aparecem como == A FAZER ==, == FAZENDO == e == FEITO ==, cards abertos começam com [ ], concluídos com [x], e as tags ficam entre sinais de menor e maior. O nome do arquivo aparece como um prompt C:\\> com cursor piscando.](assets/screenshot-ascii.png)
 
+E o tema Caderno, que parece escrito e desenhado à mão sobre papel quadriculado:
+
+![O mesmo quadro no tema Caderno: uma folha creme com quadriculado azul-claro, texto em letra manuscrita e cards contornados em tinta escura com bordas levemente tortas, como desenhadas à mão, cada um um pouco inclinado. As tags parecem traços de marca-texto na cor de cada tag, os títulos das colunas têm um sublinhado ondulado azul, e os cards em Feito têm um check de caneta azul e o título riscado em azul.](assets/screenshot-notebook.png)
+
 Para usar como widget, o modo mini mostra só uma ou duas colunas que você escolhe, numa janela estreita, lado a lado ou empilhadas uma sobre a outra, na ordem que você definir. Junto com a opção **Sempre no topo** (o botão de alfinete), a janela fica por cima das outras e o quadro continua à vista enquanto você trabalha. O atalho global `Ctrl+Alt+K` mostra e esconde o app de qualquer lugar.
 
 <p align="center"><img src="assets/screenshot-mini.png" width="360" alt="kanbanMD no modo mini: uma janela estreita, com cerca de um terço da largura normal, mostrando só duas colunas empilhadas uma sobre a outra: Fazendo em cima, com seus 2 cards, e A fazer embaixo, com 4 cards, que continuam além da borda inferior. Na barra de título, os botões de modo mini e de Sempre no topo (o alfinete) aparecem destacados, indicando que estão ligados. A barra de atalhos quebra em três linhas embaixo."></p>
