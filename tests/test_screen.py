@@ -29,3 +29,20 @@ def test_load_drops_position_saved_while_minimized(tmp_path, monkeypatch):
     assert (cfg["bounds"]["mini"]["x"], cfg["bounds"]["mini"]["y"]) == (None, None)
     assert cfg["bounds"]["mini"]["width"] == 300
     assert (cfg["bounds"]["full"]["x"], cfg["bounds"]["full"]["y"]) == (763, 101)
+
+
+def test_load_accepts_a_bom(tmp_path, monkeypatch):
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps({"file": "C:/x/TASKS.md", "mini": True}), encoding="utf-8-sig")
+    monkeypatch.setattr(config, "PATH", path)
+    cfg = config.load()
+    assert cfg["file"] == "C:/x/TASKS.md" and cfg["mini"] is True
+
+
+def test_unreadable_config_is_kept_aside(tmp_path, monkeypatch):
+    path = tmp_path / "config.json"
+    path.write_text('{"file": "C:/x/TASKS.md",', encoding="utf-8")  # cut off
+    monkeypatch.setattr(config, "PATH", path)
+    cfg = config.load()
+    assert cfg["file"] is None
+    assert (tmp_path / "config.unreadable.json").read_text(encoding="utf-8").startswith('{"file"')

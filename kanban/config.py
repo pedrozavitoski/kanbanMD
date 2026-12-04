@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 from pathlib import Path
 
 from .screen import is_minimized_pos
@@ -33,17 +34,27 @@ DEFAULTS = {
 
 def load() -> dict:
     cfg = json.loads(json.dumps(DEFAULTS))
+    src = PATH if PATH.exists() or not LEGACY_PATH.exists() else LEGACY_PATH
     try:
-        src = PATH if PATH.exists() or not LEGACY_PATH.exists() else LEGACY_PATH
-        data = json.loads(src.read_text(encoding="utf-8"))
-        for k, v in data.items():
-            if k == "bounds" and isinstance(v, dict):
-                for mode in ("full", "mini"):
-                    cfg["bounds"][mode].update(v.get(mode) or {})
-            elif k in cfg:
-                cfg[k] = v
-    except (OSError, ValueError):
-        pass
+        # utf-8-sig: Notepad and PowerShell may save the file with a BOM
+        data = json.loads(src.read_text(encoding="utf-8-sig"))
+    except OSError:
+        data = {}
+    except ValueError:
+        # unreadable: keep a copy, since the next save writes the defaults over it
+        try:
+            shutil.copy2(src, src.with_name(src.stem + ".unreadable.json"))
+        except OSError:
+            pass
+        data = {}
+    if not isinstance(data, dict):
+        data = {}
+    for k, v in data.items():
+        if k == "bounds" and isinstance(v, dict):
+            for mode in ("full", "mini"):
+                cfg["bounds"][mode].update(v.get(mode) or {})
+        elif k in cfg:
+            cfg[k] = v
     for b in cfg["bounds"].values():
         if is_minimized_pos(b.get("x"), b.get("y")):  # saved while minimized by older versions
             b["x"] = b["y"] = None
