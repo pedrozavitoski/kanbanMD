@@ -8,7 +8,7 @@ import sys
 import threading
 from pathlib import Path
 
-from kanban import autostart, config, i18n, parser
+from kanban import autostart, config, i18n, parser, screen
 from kanban.storage import BoardFile
 
 BASE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
@@ -106,6 +106,7 @@ class App:
         self.window.restore()
         h = self.hwnd()
         if h:
+            screen.ensure_visible(h)
             ctypes.windll.user32.SetForegroundWindow(h)
         self.visible = True
         self.push("onShown", None)
@@ -138,6 +139,9 @@ class App:
                 self.window.resize(int(b["width"]), int(b["height"]))
                 if b.get("x") is not None and b.get("y") is not None:
                     self.window.move(int(b["x"]), int(b["y"]))
+                h = self.hwnd()
+                if h:
+                    screen.ensure_visible(h)
             self.on_ui(apply)
         self.save_cfg()
         self.push("onConfig", self.cfg_payload())
@@ -215,7 +219,8 @@ class App:
         return False  # cancel close: keep running in the tray
 
     def on_moved(self, x, y):
-        if self.visible:
+        # minimizing "moves" the window to (-32000, -32000); that is not a position to restore
+        if self.visible and not screen.is_minimized_pos(x, y):
             self.cfg["bounds"][self.mode()].update(x=x, y=y)
             self.save_cfg(delay=0.8)
 
@@ -230,6 +235,9 @@ class App:
 
         autostart.migrate_legacy()
         autostart.repair()  # folder moved since "Start with Windows" was turned on
+        h = self.hwnd()
+        if h:
+            screen.ensure_visible(h)  # saved position on a monitor that is gone
         self.tray = Tray(self)
         self.tray.start()
         self.hotkey = GlobalHotkey(self.cfg.get("hotkey") or "Ctrl+Alt+K", self.toggle_visible)

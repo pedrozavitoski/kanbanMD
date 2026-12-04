@@ -5,6 +5,8 @@ import json
 import os
 from pathlib import Path
 
+from .screen import is_minimized_pos
+
 DIR = Path(os.environ.get("APPDATA", Path.home())) / "kanbanMD"
 PATH = DIR / "config.json"
 LEGACY_PATH = DIR.with_name("md-kanban") / "config.json"  # settings from before the rename
@@ -42,6 +44,9 @@ def load() -> dict:
                 cfg[k] = v
     except (OSError, ValueError):
         pass
+    for b in cfg["bounds"].values():
+        if is_minimized_pos(b.get("x"), b.get("y")):  # saved while minimized by older versions
+            b["x"] = b["y"] = None
     return cfg
 
 
