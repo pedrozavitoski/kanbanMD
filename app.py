@@ -38,6 +38,7 @@ class App:
         self.hotkey = None
         self.visible = not hidden
         self.quitting = False
+        self.unmax_to_full = False  # left mini mode by maximizing; un-maximize to the full size
         self.board_file = BoardFile(self._external_change)
         self._save_timer = None
 
@@ -129,24 +130,29 @@ class App:
         self.push("onConfig", self.cfg_payload())
         self._refresh_tray()
 
-    def set_mini(self, on: bool):
+    def set_mini(self, on: bool, resize: bool = True):
         on = bool(on)
         if on == self.cfg["mini"]:
             return
         self.cfg["mini"] = on
-        b = self.cfg["bounds"][self.mode()]
-        if self.window:
-            def apply():
-                self.window.resize(int(b["width"]), int(b["height"]))
-                if b.get("x") is not None and b.get("y") is not None:
-                    self.window.move(int(b["x"]), int(b["y"]))
-                h = self.hwnd()
-                if h:
-                    screen.ensure_visible(h)
-            self.on_ui(apply)
+        self.unmax_to_full = False
+        if self.window and resize:
+            self.on_ui(self.apply_bounds)
         self.save_cfg()
         self.push("onConfig", self.cfg_payload())
         self._refresh_tray()
+
+    def apply_bounds(self):
+        """Size and place the window with the saved bounds of the current mode."""
+        b = self.cfg["bounds"][self.mode()]
+        h = self.hwnd()
+        if h and ctypes.windll.user32.IsZoomed(h):
+            self.window.restore()  # a maximized window ignores resize/move
+        self.window.resize(int(b["width"]), int(b["height"]))
+        if b.get("x") is not None and b.get("y") is not None:
+            self.window.move(int(b["x"]), int(b["y"]))
+        if h:
+            screen.ensure_visible(h)
 
     def set_theme(self, value: str):
         if value not in THEMES:
@@ -219,16 +225,40 @@ class App:
         self.hide()
         return False  # cancel close: keep running in the tray
 
+    def normal_state(self) -> bool:
+        """False while maximized or minimized: those sizes and positions are not ones to restore."""
+        h = self.hwnd()
+        u = ctypes.windll.user32
+        if self.unmax_to_full:  # the next normal size is still the mini one, until on_restored fixes it
+            return False
+        return not (h and (u.IsZoomed(h) or u.IsIconic(h)))
+
     def on_moved(self, x, y):
         # minimizing "moves" the window to (-32000, -32000); that is not a position to restore
-        if self.visible and not screen.is_minimized_pos(x, y):
+        if self.visible and not screen.is_minimized_pos(x, y) and self.normal_state():
             self.cfg["bounds"][self.mode()].update(x=x, y=y)
             self.save_cfg(delay=0.8)
 
     def on_resized(self, width, height):
-        if self.visible and width > 100 and height > 100:
+        if self.visible and width > 100 and height > 100 and self.normal_state():
             self.cfg["bounds"][self.mode()].update(width=width, height=height)
             self.save_cfg(delay=0.8)
+
+    def on_maximized(self):
+        # maximizing the narrow mini window means "show me the whole board"
+        if self.cfg["mini"]:
+            self.set_mini(False, resize=False)
+            self.unmax_to_full = True  # Windows would restore it to the mini size
+
+    def on_restored(self):
+        if not (self.unmax_to_full and not self.cfg["mini"]):
+            return
+
+        def to_full():
+            self.on_ui(self.apply_bounds)
+            self.unmax_to_full = False
+        # resizing inside the restore itself gets undone by Windows finishing it
+        threading.Timer(0.15, to_full).start()
 
     def on_started(self):
         from kanban.hotkey import GlobalHotkey
@@ -422,6 +452,8 @@ def main():
     window.events.closing += app.on_closing
     window.events.moved += app.on_moved
     window.events.resized += app.on_resized
+    window.events.maximized += app.on_maximized
+    window.events.restored += app.on_restored
     webview.start(app.on_started, private_mode=False,
                   storage_path=str(config.DIR / "webview"), debug="--debug" in sys.argv)
 
