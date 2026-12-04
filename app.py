@@ -8,7 +8,7 @@ import sys
 import threading
 from pathlib import Path
 
-from kanban import autostart, config, i18n, parser, screen
+from kanban import autostart, config, i18n, parser, screen, single
 from kanban.storage import BoardFile
 
 BASE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
@@ -431,7 +431,10 @@ def main():
     import webview
 
     hidden = "--hidden" in sys.argv
+    if not single.acquire(config.DIR):
+        return  # already running: that copy shows its window instead
     app = App(hidden=hidden)
+    single.listen(config.DIR, app.show)
     b = app.cfg["bounds"][app.mode()]
     theme = app.cfg["theme"]
     if theme not in TITLEBAR:
