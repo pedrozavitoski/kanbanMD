@@ -902,8 +902,22 @@ $('#panel').addEventListener('input', (e) => {
     const i = +e.target.closest('.ck-row').dataset.i;
     checks(card)[i].text = e.target.value;
     commit();
+  } else if (field === 'tag' && (!e.inputType || e.inputType === 'insertReplacementText')) {
+    // picking a suggestion from the list (mouse or arrows + Enter) adds it right away;
+    // typing still waits for Enter, so a partial name is never added by accident
+    const v = e.target.value.trim();
+    if ([...$('#tag-list').options].some(o => o.value === v)) addTagFromInput(f, e.target);
   }
 });
+
+function addTagFromInput(f, input) {
+  const v = input.value.trim().replace(/^#+/, '').replace(/\s+/g, '-');
+  if (!v) return;
+  f.card.title = addTag(f.card.title, v);
+  commit({ panel: true });
+  $('#p-tag')?.focus();
+  announce(t('panel.tagAdded', { tag: v }));
+}
 
 $('#panel').addEventListener('change', (e) => {
   const f = findCard(S.open);
@@ -935,8 +949,7 @@ $('#panel').addEventListener('keydown', (e) => {
   if (field === 'title') { e.preventDefault(); $('#p-tag')?.focus(); }
   if (field === 'tag') {
     e.preventDefault();
-    const v = e.target.value.trim().replace(/^#+/, '').replace(/\s+/g, '-');
-    if (v) { f.card.title = addTag(f.card.title, v); commit({ panel: true }); $('#p-tag')?.focus(); announce(t('panel.tagAdded', { tag: v })); }
+    addTagFromInput(f, e.target);
   }
   if (field === 'ck-add') {
     e.preventDefault();
