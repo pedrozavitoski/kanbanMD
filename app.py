@@ -416,6 +416,13 @@ class Api:
     def open_in_editor(self):
         self._app.open_in_editor()
 
+    def open_url(self, url):
+        """Open a link from a card note in the default browser or mail app."""
+        if isinstance(url, str) and url.lower().startswith(("http://", "https://", "mailto:")):
+            import webbrowser
+
+            webbrowser.open(url)
+
     def open_path(self, path):
         if path and Path(path).exists():
             os.startfile(path)  # noqa: S606 - the user's own file

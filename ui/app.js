@@ -51,6 +51,7 @@ function hydrateIcons(root = document) {
 const S = {
   board: null, cfg: null, file: null, autostart: false,
   sel: null, open: null, filter: new Set(), search: '',
+  editing: new Set(), // editor fields shown as text boxes; the rest show as read-only text
   pendingExternal: null, saveTimer: null, idSeq: 1, view: 'start',
 };
 const THEMES = [['system', 'menu.themeSystem'], ['light', 'menu.themeLight'], ['dark', 'menu.themeDark'], ['ascii', 'menu.themeAscii'], ['notebook', 'menu.themeNotebook']];
@@ -298,7 +299,7 @@ function renderShortcuts() {
   if (S.view !== 'board') {
     items = [['Tab', 'navigate'], ['Enter', 'activate'], [hk, 'toggleApp']];
   } else if (S.open) {
-    items = [['Ctrl+Enter', 'save'], ['Esc', 'closeEditor'], ['Tab', 'nextField'], ['Enter', 'addTagOrItem'], [hk, 'toggle']];
+    items = [['Ctrl+Enter', 'save'], ['F2', 'edit'], ['Esc', 'closeEditor'], ['Tab', 'nextField'], ['Enter', 'addTagOrItem'], [hk, 'toggle']];
   } else {
     items = [['N', 'newCard'], ['/', 'search'], [keyGlyph('↑↓←→', 'shortcuts.arrows'), 'navigate'], ['Enter', 'open'], ['X', 'complete'],
       ['Del', 'delete'], [`Ctrl+${keyGlyph('←→', 'shortcuts.leftRight')}`, 'moveColumn'],
@@ -759,6 +760,7 @@ document.addEventListener('mousedown', (e) => {
 function openPanel(id, { isNew = false } = {}) {
   S.open = id;
   S.sel = id;
+  S.editing = new Set(isNew ? ['title'] : []);
   renderPanel();
   renderBoard();
   renderShortcuts();
@@ -770,6 +772,7 @@ function closePanel(skipCleanup = false) {
   const id = S.open;
   const wasOpen = !$('#panel').hidden;
   S.open = null;
+  S.editing.clear();
   $('#panel').hidden = true;
   $('#panel').innerHTML = '';
   renderShortcuts();
@@ -795,15 +798,72 @@ function closePanel(skipCleanup = false) {
 
 function autosize(ta) { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 2 + 'px'; }
 
+let rendering = false; // the panel is being rebuilt: focus leaving a field is not the user stopping to edit
+
+/* text with inline markdown, where [label](url) and bare http(s) links become clickable */
+const LINK_RE = /\[([^\]]+)\]\(((?:https?:\/\/|mailto:)[^)\s]+)\)|(https?:\/\/[^\s<>()"']*[^\s<>()"'.,;:!?])/g;
+function richText(s) {
+  return s.split('\n').map((line) => {
+    let out = '';
+    let last = 0;
+    for (const m of line.matchAll(LINK_RE)) {
+      const url = m[2] || m[3];
+      out += inlineMd(line.slice(last, m.index)) + `<a href="${esc(url)}" class="p-link" title="${esc(url)}">${esc(m[1] || url)}</a>`;
+      last = m.index + m[0].length;
+    }
+    return out + inlineMd(line.slice(last));
+  }).join('\n');
+}
+
+function fieldHtml(field, card) {
+  const editing = S.editing.has(field);
+  const view = (attrs, html) => `<div tabindex="0" data-v="${field}" role="textbox" aria-readonly="true" aria-describedby="p-edit-hint" title="${esc(t('panel.editHint'))}" ${attrs}>${html}</div>`;
+  if (field === 'title') {
+    const text = stripTags(card.title);
+    if (editing) return `<label for="p-title" class="sr-only">${esc(t('panel.title'))}</label>
+      <textarea id="p-title" class="p-title" rows="1" data-f="title" placeholder="${esc(t('panel.title'))}">${esc(text)}</textarea>`;
+    return view(`id="p-title-view" class="p-view p-title" aria-label="${esc(t('panel.title'))}"`,
+      text.trim() ? richText(text) : `<span class="p-empty">${esc(t('common.untitled'))}</span>`);
+  }
+  const note = noteOf(card);
+  if (editing) return `<label class="p-label" for="p-note">${esc(t('panel.note'))}</label>
+    <textarea id="p-note" class="p-note" data-f="note" placeholder="${esc(t('panel.notePlaceholder'))}">${esc(note)}</textarea>`;
+  return `<p class="p-label" id="p-note-h">${esc(t('panel.note'))}</p>` +
+    view(`class="p-view p-note-view" aria-multiline="true" aria-labelledby="p-note-h"`,
+      note.trim() ? richText(note) : `<span class="p-empty">${esc(t('panel.noteEmpty'))}</span>`);
+}
+
+function fitFields() {
+  const ta = $('#panel #p-title');
+  if (ta) autosize(ta);
+}
+
+/* switch one field between read-only text and text box, without rebuilding the rest of the editor */
+function setEditing(field, on, { focus = true } = {}) {
+  const f = findCard(S.open);
+  const box = $(`#panel [data-field="${field}"]`);
+  if (!f || !box || S.editing.has(field) === on) return;
+  if (on) S.editing.add(field); else S.editing.delete(field);
+  rendering = true;
+  box.innerHTML = fieldHtml(field, f.card);
+  rendering = false;
+  fitFields();
+  if (!focus) return;
+  const el = box.querySelector(on ? 'textarea' : '.p-view');
+  el?.focus();
+  if (on && el) el.setSelectionRange(el.value.length, el.value.length);
+}
+
 function renderPanel() {
   const f = findCard(S.open);
   const panel = $('#panel');
-  if (!f) { closePanel(true); return; }
+  rendering = true;
+  if (!f) { rendering = false; closePanel(true); return; }
   // remember which control had focus so re-rendering doesn't throw the user out of the panel
   const ae = document.activeElement;
   let restore = null;
   if (panel.contains(ae)) {
-    restore = { key: ae.dataset.p || ae.dataset.f, row: ae.closest('.ck-row')?.dataset.i, start: ae.selectionStart, end: ae.selectionEnd };
+    restore = { key: ae.dataset.p || ae.dataset.f || ae.dataset.v, row: ae.closest('.ck-row')?.dataset.i, start: ae.selectionStart, end: ae.selectionEnd };
   }
   const { card, colIdx } = f;
   const tags = tagsOf(card.title);
@@ -821,10 +881,8 @@ function renderPanel() {
       <span class="where">${esc(S.board.columns[colIdx].title)}${laneOf(card) ? ' · #' + esc(laneOf(card)) : ''}</span>
       <button type="button" class="icon-btn" data-p="close" title="${esc(t('panel.closeTitle'))}" aria-label="${esc(t('panel.close'))}">${ICONS.x}</button>
     </div>
-    <div>
-      <label for="p-title" class="sr-only">${esc(t('panel.title'))}</label>
-      <textarea id="p-title" class="p-title" rows="1" data-f="title" placeholder="${esc(t('panel.title'))}">${esc(stripTags(card.title))}</textarea>
-    </div>
+    <span id="p-edit-hint" class="sr-only">${esc(t('panel.editHint'))}</span>
+    <div data-field="title">${fieldHtml('title', card)}</div>
     <div role="group" aria-labelledby="p-tags-h">
       <h3 id="p-tags-h" class="p-label">${esc(t('panel.tags'))}</h3>
       <div class="p-tags">
@@ -835,10 +893,7 @@ function renderPanel() {
         <datalist id="tag-list">${allTags().filter(tag => !tags.some(x => norm(x) === norm(tag))).map(tag => `<option value="${esc(tag)}">`).join('')}</datalist>
       </div>
     </div>
-    <div>
-      <label class="p-label" for="p-note">${esc(t('panel.note'))}</label>
-      <textarea id="p-note" class="p-note" data-f="note" placeholder="${esc(t('panel.notePlaceholder'))}">${esc(noteOf(card))}</textarea>
-    </div>
+    <div data-field="note">${fieldHtml('note', card)}</div>
     <div role="group" aria-labelledby="p-ck-h">
       <h3 id="p-ck-h" class="p-label">${esc(t('panel.checklist'))}${ck.length ? `<span>${esc(t('panel.checklistProgress', { done: doneN, total: ck.length }))}</span>` : ''}</h3>
       ${ck.length ? `<div class="progress" aria-hidden="true"><div style="width:${Math.round(doneN / ck.length * 100)}%"></div></div>` : ''}
@@ -865,13 +920,14 @@ function renderPanel() {
       <button type="button" class="btn" data-p="archive">${icon('archive')}${esc(t('panel.archive'))}</button>
       <button type="button" class="btn danger" data-p="delete">${icon('trash')}${esc(t('panel.delete'))}</button>
     </div>`;
-  autosize($('.p-title', panel));
+  fitFields();
+  rendering = false;
   if (restore) {
     let el = null;
     if (restore.row !== undefined) el = panel.querySelector(`.ck-row[data-i="${restore.row}"] [data-p="${restore.key}"], .ck-row[data-i="${restore.row}"] [data-f="${restore.key}"]`);
     if (!el && restore.key === 'rm-tag') el = $('#p-tag');
     if (!el && restore.key?.startsWith('ck-')) el = $('#p-ck-add');
-    if (!el && restore.key) el = panel.querySelector(`[data-p="${restore.key}"], [data-f="${restore.key}"]`);
+    if (!el && restore.key) el = panel.querySelector(`[data-p="${restore.key}"], [data-f="${restore.key}"], [data-v="${restore.key}"]`);
     if (el) {
       el.focus();
       if (restore.start != null && el.setSelectionRange) try { el.setSelectionRange(restore.start, restore.end); } catch { /* not a text field */ }
@@ -944,6 +1000,7 @@ function saveAndClose() {
 $('#panel').addEventListener('keydown', (e) => {
   const f = findCard(S.open);
   if (f && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); saveAndClose(); return; }
+  if (f && (e.key === 'Enter' || e.key === 'F2') && e.target.matches('.p-view')) { e.preventDefault(); setEditing(e.target.dataset.v, true); return; }
   if (!f || e.key !== 'Enter') return;
   const field = e.target.dataset.f;
   if (field === 'title') { e.preventDefault(); $('#p-tag')?.focus(); }
@@ -964,7 +1021,19 @@ $('#panel').addEventListener('keydown', (e) => {
   if (field === 'ck-text') { e.preventDefault(); $('#p-ck-add')?.focus(); }
 });
 
+$('#panel').addEventListener('dblclick', (e) => {
+  const v = e.target.closest('.p-view');
+  if (v && !e.target.closest('a')) { window.getSelection()?.removeAllRanges(); setEditing(v.dataset.v, true); }
+});
+$('#panel').addEventListener('focusout', (e) => {
+  const field = e.target.dataset?.f;
+  if (rendering || (field !== 'title' && field !== 'note') || !S.editing.has(field)) return;
+  setEditing(field, false, { focus: false });
+});
+
 $('#panel').addEventListener('click', (e) => {
+  const link = e.target.closest('a.p-link');
+  if (link) { e.preventDefault(); api.open_url(link.getAttribute('href')); return; }
   const b = e.target.closest('[data-p]');
   const f = findCard(S.open);
   if (!b || !f) return;
@@ -1061,6 +1130,7 @@ document.addEventListener('keydown', (e) => {
     if (popEl) return closePopover(true);
     if (!$('#menu').hidden) { closeMenu(true); return; }
     if (e.target.id === 'search') { e.target.value = ''; S.search = ''; renderBoard(); focusCard(S.sel) || $('#board-wrap').focus(); return; }
+    if (S.open && (e.target.id === 'p-title' || e.target.id === 'p-note')) { setEditing(e.target.dataset.f, false); return; }
     if (S.open) { closePanel(); return; }
     if (typing) { e.target.blur(); return; }
     return;

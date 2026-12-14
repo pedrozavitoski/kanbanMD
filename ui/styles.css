@@ -258,6 +258,16 @@ body.mini #panel { position: absolute; inset: 0; width: auto; border-left: 0; z-
 .p-head { display: flex; align-items: center; gap: 6px; }
 .p-head .where { flex: 1; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .p-title { width: 100%; font-size: 15px; font-weight: 600; resize: none; overflow: hidden; line-height: 1.35; }
+/* title and note read as plain text until double-clicked; same box as the text field so nothing jumps */
+.p-view {
+  border: 1px solid transparent; border-radius: 6px; padding: 5px 8px; user-select: text; cursor: text;
+  white-space: pre-wrap; word-wrap: break-word;
+}
+.p-view:hover { background: var(--hover); }
+.p-note-view { min-height: 34px; }
+.p-view code { font: 12px var(--mono); background: var(--hover); padding: 0 3px; border-radius: 3px; }
+.p-empty { color: var(--muted); font-weight: 400; }
+.p-link { color: var(--accent); text-decoration: underline; cursor: pointer; }
 .p-label { font-size: 11px; color: var(--muted); margin: 0 0 6px; display: flex; align-items: center; gap: 6px; font-weight: 400; }
 .p-tags { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
 .p-tags input { width: 120px; padding: 2px 6px; font-size: 12px; border-style: dashed; }

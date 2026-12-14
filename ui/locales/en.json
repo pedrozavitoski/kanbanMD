@@ -50,7 +50,8 @@
     "delete": "delete",
     "moveColumn": "move to column",
     "reorder": "reorder",
-    "save": "save"
+    "save": "save",
+    "edit": "edit"
   },
   "filter": {
     "label": "Tags",
@@ -193,7 +194,9 @@
     "laneSet": "Swimlane {{name}}",
     "save": "Save",
     "saveTitle": "Save and close (Ctrl+Enter)",
-    "saved": "Card saved"
+    "saved": "Card saved",
+    "editHint": "Double-click or press Enter to edit",
+    "noteEmpty": "No note. Double-click to write one."
   },
   "menu": {
     "file": "File",

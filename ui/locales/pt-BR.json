@@ -52,7 +52,8 @@
     "delete": "excluir",
     "moveColumn": "mover de coluna",
     "reorder": "reordenar",
-    "save": "salvar"
+    "save": "salvar",
+    "edit": "editar"
   },
   "filter": {
     "label": "Tags",
@@ -197,7 +198,9 @@
     "laneSet": "Raia {{name}}",
     "save": "Salvar",
     "saveTitle": "Salvar e fechar (Ctrl+Enter)",
-    "saved": "Card salvo"
+    "saved": "Card salvo",
+    "editHint": "Clique duas vezes ou pressione Enter para editar",
+    "noteEmpty": "Sem nota. Clique duas vezes para escrever."
   },
   "menu": {
     "file": "Arquivo",
